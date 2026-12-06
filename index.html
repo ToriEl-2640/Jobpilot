@@ -1,52 +1,72 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b1f4b">
 <title>JobPilot</title>
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mut:#6b7686;--acc:#2457d6;--ok:#1a7f4b;--warn:#b45309;--bad:#b91c1c;--line:#e3e7ee}
-*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
-header{background:#fff;border-bottom:1px solid var(--line);padding:10px 14px;position:sticky;top:0;z-index:5}
-header b{font-size:18px}nav{display:flex;gap:4px;overflow-x:auto;margin-top:6px}nav button{border:0;background:none;padding:8px 10px;border-radius:8px;cursor:pointer;font:inherit;color:var(--mut);white-space:nowrap}
-nav button.on{background:#e8eefc;color:var(--acc);font-weight:600}
-main{max-width:980px;margin:14px auto;padding:0 12px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
-button.p,button.s,button.g,button.r{border-radius:8px;padding:9px 14px;cursor:pointer;font:inherit}
-button.p{background:var(--acc);color:#fff;border:0}button.s{background:#fff;border:1px solid var(--line)}
-button.g{background:var(--ok);color:#fff;border:0}button.r{background:#fff;color:var(--bad);border:1px solid var(--bad)}
-input,textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit}textarea{min-height:220px;font-family:ui-monospace,monospace;font-size:13px}
-label{display:block;font-weight:600;margin:10px 0 4px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media(max-width:700px){.grid{grid-template-columns:1fr}}
-.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;background:#eef1f6;margin:2px 4px 2px 0}.tag.ok{background:#dcf3e6;color:var(--ok)}.tag.no{background:#fde8d4;color:var(--warn)}
-.score{font-weight:700;font-size:18px;color:var(--acc)}.mut{color:var(--mut);font-size:13px}.fixed{color:var(--ok)}.suggest{color:var(--warn)}.warn{color:var(--bad)}
+:root{--bg:#f3f5fb;--card:#fff;--ink:#161b33;--mut:#6a7290;--acc:#5b5bf0;--acc2:#12b5a6;--ok:#16a06a;--warn:#d9822b;--bad:#d64545;--line:#e6e9f4;--sh:0 6px 24px rgba(40,50,110,.08)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:15px/1.5 -apple-system,Segoe UI,Roboto,system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:84px}
+header{background:linear-gradient(135deg,#1b1f4b,#3a2fa0 60%,#12b5a6);color:#fff;padding:16px 16px 56px;position:relative}
+header .top{display:flex;align-items:center;gap:10px;max-width:900px;margin:0 auto}
+header h1{margin:0;font-size:20px;letter-spacing:.2px;flex:1}header h1 span{opacity:.75;font-weight:400;font-size:13px;display:block}
+header button{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:10px;padding:8px 11px;font-size:16px}
+main{max-width:900px;margin:-40px auto 0;padding:0 12px;position:relative}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:var(--sh)}
+.card h2{margin:0 0 4px;font-size:17px}.card h3{margin:0 0 6px;font-size:15px}
+.mut{color:var(--mut);font-size:13px}
+.hero{background:linear-gradient(135deg,#fff,#eef0ff)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sp{flex:1}
+button{font:inherit;cursor:pointer;border-radius:12px;padding:10px 15px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+button.p{background:linear-gradient(135deg,var(--acc),#7a5bf0);color:#fff;border:0;font-weight:600;box-shadow:0 4px 14px rgba(91,91,240,.35)}
+button.g{background:var(--ok);color:#fff;border:0;font-weight:600}button.r{color:var(--bad);border-color:#f0c4c4}
+button.big{width:100%;padding:14px;font-size:16px}button:disabled{opacity:.6}
+input,textarea,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:12px;font:inherit;background:#fbfcff}
+textarea{min-height:200px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+label{display:block;font-weight:600;margin:12px 0 5px;font-size:13px}
+.chip{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;background:#eef0ff;color:#3b3bb5;margin:2px 4px 2px 0}
+.chip.ok{background:#dff5ea;color:#0f7a50}.chip.no{background:#fdebd7;color:#a85f14}.chip.gr{background:#eef1f6;color:#55607a}
+.ring{--v:50;width:54px;height:54px;border-radius:50%;background:conic-gradient(var(--acc) calc(var(--v)*1%),#e8ebf7 0);display:grid;place-items:center;flex:none}
+.ring b{width:42px;height:42px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:14px}
+.bar{height:8px;background:#e8ebf7;border-radius:9px;overflow:hidden;margin:5px 0 2px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.adv{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.adv:first-of-type{border-top:0}.adv .ic{font-size:22px}
+.log{background:#10142e;color:#c9d1ff;border-radius:12px;padding:10px 12px;font:12px/1.6 ui-monospace,monospace;max-height:180px;overflow:auto;margin-top:10px}
+.log div::before{content:"› ";color:#12b5a6}
+.fixed{color:var(--ok)}.suggest{color:var(--warn)}.warn{color:var(--bad)}li{margin:3px 0}ul{padding-left:18px;margin:6px 0}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:9}
+nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;color:var(--mut);padding:4px 10px;position:relative}
+nav button span{font-size:21px}nav button.on{color:var(--acc);font-weight:700}nav button em{position:absolute;top:-2px;right:2px;background:var(--bad);color:#fff;border-radius:9px;font-size:10px;padding:0 5px;font-style:normal}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:700px){.grid2{grid-template-columns:1fr}}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:#1b1f4b;color:#fff;padding:10px 16px;border-radius:12px;z-index:20;max-width:90%;box-shadow:var(--sh);display:none;font-size:14px}
+a{color:var(--acc)}details summary{cursor:pointer;color:var(--mut);font-size:13px}
 </style></head><body>
-<header><b>JobPilot</b> <span class="mut" id="msg"></span><nav id="nav"></nav></header>
+<header><div class="top"><h1>JobPilot<span>Your AI job-search agent</span></h1><button onclick="go('settings')" aria-label="Settings">⚙</button></div></header>
 <main id="main"></main>
+<div class="toast" id="toast"></div>
+<nav id="nav"></nav>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
-/* ============ storage (all data stays in this browser) ============ */
-const DEF={name:'',email:'',phone:'',location:'Nigeria',
- titles:'research analyst, fintech analyst, blockchain research, digital assets, business analyst, technical writer',
- skills:'financial modeling, valuation, blockchain, defi, research, analysis, excel, technical writing, documentation, qa testing, fintech, sustainability',
- exclude:'senior director, vp , principal engineer, full stack, frontend developer, backend developer',remote_only:true,sponsor_only:false};
-const S=(()=>{try{return JSON.parse(localStorage.getItem('jobpilot')||'null')}catch(e){return null}})()||{profile:{...DEF},cvs:[],jobs:[],next:1};
-const save=()=>localStorage.setItem('jobpilot',JSON.stringify(S));
+/* ================= storage ================= */
+const DEF={name:'',email:'',phone:'',location:'Nigeria',extra:'',remote_only:true,sponsor_only:false,gkey:'',gmodel:'gemini-flash-latest'};
+const S=(()=>{try{return JSON.parse(localStorage.getItem('jobpilot2')||localStorage.getItem('jobpilot')||'null')}catch(e){return null}})()||{};
+S.profile=Object.assign({},DEF,S.profile||{});S.cvs=S.cvs||[];S.jobs=S.jobs||[];S.next=S.next||1;S.chat=S.chat||[];
+const save=()=>localStorage.setItem('jobpilot2',JSON.stringify(S));
 const $=s=>document.querySelector(s);const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const say=t=>{$('#msg').textContent=t;setTimeout(()=>{if($('#msg').textContent==t)$('#msg').textContent=''},7000)};
-const kw=s=>(s||'').split(/[,\n]/).map(x=>x.trim().toLowerCase()).filter(Boolean);
+function say(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(say.t);say.t=setTimeout(()=>e.style.display='none',5000)}
 
-/* ============ zip read / write ============ */
+/* ================= zip / docx ================= */
 async function inflateRaw(u8){const ds=new DecompressionStream('deflate-raw');const w=ds.writable.getWriter();w.write(u8);w.close();return new Uint8Array(await new Response(ds.readable).arrayBuffer())}
-async function unzipEntry(buf,want){const v=new DataView(buf),u8=new Uint8Array(buf);let e=u8.length-22;
- while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('Not a docx file');
+async function unzipEntry(buf,want){const v=new DataView(buf),u8=new Uint8Array(buf);let e=u8.length-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('Not a docx file');
  let n=v.getUint16(e+10,true),p=v.getUint32(e+16,true);
  for(let i=0;i<n;i++){const meth=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true);
   const name=new TextDecoder().decode(u8.slice(p+46,p+46+nl));
-  if(name===want){const ln=v.getUint16(lo+26,true),lx=v.getUint16(lo+28,true),ds=lo+30+ln+lx,data=u8.slice(ds,ds+cs);return meth===0?data:await inflateRaw(data)}
-  p+=46+nl+xl+cl}
+  if(name===want){const ln=v.getUint16(lo+26,true),lx=v.getUint16(lo+28,true),ds=lo+30+ln+lx,data=u8.slice(ds,ds+cs);return meth===0?data:await inflateRaw(data)}p+=46+nl+xl+cl}
  throw new Error('Entry not found')}
 const CRC=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 const crc32=u=>{let c=0xFFFFFFFF;for(const b of u)c=CRC[(c^b)&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
 function zipStore(files){const te=new TextEncoder(),parts=[],cd=[];let off=0;
  for(const[name,content]of files){const nb=te.encode(name),d=te.encode(content),crc=crc32(d);
-  const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(10,0,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nb.length,true);
+  const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nb.length,true);
   parts.push(new Uint8Array(h.buffer),nb,d);
   const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,off,true);
   cd.push(new Uint8Array(c.buffer),nb);off+=30+nb.length+d.length}
@@ -59,19 +79,17 @@ function makeDocx(text){const ps=text.split('\n').map(l=>{const head=l===l.toUpp
  ['_rels/.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
  ['word/document.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+ps+'<w:sectPr><w:pgMar w:top="1000" w:right="1000" w:bottom="1000" w:left="1000"/></w:sectPr></w:body></w:document>']])}
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
-
-/* ============ text extraction ============ */
 async function extractDocx(buf){const xml=new TextDecoder().decode(await unzipEntry(buf,'word/document.xml'));
  return (xml.match(/<w:p[ >][\s\S]*?<\/w:p>/g)||[]).map(p=>{let t=[...p.replace(/<w:tab\/>/g,'<w:t>\t</w:t>').matchAll(/<w:t[^>]*>([\s\S]*?)<\/w:t>/g)].map(m=>m[1]).join('');
   t=t.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&');return p.includes('<w:numPr>')&&t.trim()?'- '+t:t}).join('\n')}
-async function extractPdf(buf){if(!window.pdfjsLib)throw new Error('PDF reader could not load (needs internet once). Paste the text instead.');
+async function extractPdf(buf){if(!window.pdfjsLib)throw new Error('PDF reader could not load (needs internet). Paste the text instead.');
  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
  const pdf=await pdfjsLib.getDocument({data:buf}).promise;let out=[];
  for(let i=1;i<=pdf.numPages;i++){const items=(await(await pdf.getPage(i)).getTextContent()).items;let y=null,line='';
   for(const it of items){const ny=it.transform[5];if(y!==null&&Math.abs(ny-y)>3){out.push(line);line=''}line+=it.str+(it.hasEOL?'\n':'');y=ny}out.push(line)}
  return out.join('\n').replace(/\n{3,}/g,'\n\n').trim()}
 
-/* ============ CV refinement (rules, no AI, never invents content) ============ */
+/* ================= CV refinement (rules; never invents content) ================= */
 const ALIAS={summary:['summary','profile','professional summary','career objective','objective','about me','personal statement'],
 experience:['experience','work experience','professional experience','employment history','work history','employment'],
 education:['education','academic background','academic qualifications','education and training','qualifications'],
@@ -83,99 +101,189 @@ const ORDER=['header','summary','experience','projects','education','certificati
 const TITLES={summary:'PROFESSIONAL SUMMARY',experience:'EXPERIENCE',projects:'PROJECTS AND RESEARCH',education:'EDUCATION',certifications:'CERTIFICATIONS',skills:'SKILLS',other:'ADDITIONAL'};
 const PERSONAL=/^\W*(date of birth|d\.?o\.?b\.?|born|age|marital status|gender|sex|religion|nationality|state of origin|place of birth|passport( no| number)?|nin|height|weight|next of kin|father'?s name|mother'?s name|number of children|children)\b\s*[:\-]/i;
 const WEAK=/^(responsible for|duties included|worked on|helped with|assisted in|tasked with)\b/i;
-function heading(l){const t=l.toLowerCase().replace(/[^a-z ]/g,'').trim();if(!t||t.length>40)return null;for(const k in ALIAS)if(ALIAS[k].includes(t))return k;return null}
+const heading=l=>{const t=l.toLowerCase().replace(/[^a-z ]/g,'').trim();if(!t||t.length>40)return null;for(const k in ALIAS)if(ALIAS[k].includes(t))return k;return null};
 function refine(text){const rep=[],removed=[],sec={};ORDER.forEach(k=>sec[k]=[]);let cur='header';
  for(let l of text.replace(/\r/g,'').split('\n')){l=l.replace(/\s+$/,'');if(!l.trim()){sec[cur].push('');continue}
-  const h=heading(l);if(h){cur=h;continue}if(PERSONAL.test(l)){removed.push(l.trim());continue}
-  sec[cur].push(l.replace(/^\s*[•●▪■◦○*·–—]\s*/,'- '))}
+  const h=heading(l);if(h){cur=h;continue}if(PERSONAL.test(l)){removed.push(l.trim());continue}sec[cur].push(l.replace(/^\s*[•●▪■◦○*·–—]\s*/,'- '))}
  if(removed.length)rep.push({level:'fixed',msg:'Removed personal details not used on CVs in Ireland/UK/Canada: '+removed.join('; ')});
  let weak=0,nonum=0,total=0;for(const k of['experience','projects'])for(const l of sec[k])if(l.startsWith('- ')){total++;if(WEAK.test(l.slice(2)))weak++;if(!/\d/.test(l))nonum++}
  if(weak)rep.push({level:'suggest',msg:`${weak} bullet(s) start with passive phrases like "Responsible for". Start with an action verb (Analysed, Led, Built, Documented).`});
  if(total&&nonum>total/2)rep.push({level:'suggest',msg:`${nonum} of ${total} bullets have no figure. Add real numbers where you have them (e.g. the 85% sales increase at Rural Farmers Hub).`});
- if(!sec.summary.some(l=>l.trim()))rep.push({level:'suggest',msg:'No summary found. Add 2-3 lines stating your target identity (e.g. Fintech and Digital Assets Research Analyst) and your strongest evidence.'});
+ if(!sec.summary.some(l=>l.trim()))rep.push({level:'suggest',msg:'No summary found. Add 2-3 lines stating your target identity and strongest evidence.'});
  if(!sec.experience.some(l=>l.trim()))rep.push({level:'warn',msg:'No Experience section detected. Check headings or paste text directly.'});
  const body=ORDER.map(k=>sec[k].join('\n')).join('\n');
  if(/\b(msc|m\.sc|master)\b/i.test(body)&&!/pending|awaiting|withheld|thesis completed/i.test(body))rep.push({level:'warn',msg:'Your Master\'s appears without a status. If the certificate is not yet issued, say so, e.g. "MSc Blockchain Technology and Digital Currencies, University of Nicosia. Coursework and thesis completed; certificate pending." Do not present it as conferred.'});
- const wc=body.split(/\s+/).filter(Boolean).length;if(wc>900)rep.push({level:'suggest',msg:`About ${wc} words. Aim for 2 pages (roughly 600-850 words) for most roles.`});
+ const wc=body.split(/\s+/).filter(Boolean).length;if(wc>900)rep.push({level:'suggest',msg:`About ${wc} words. Aim for 2 pages (roughly 600-850 words).`});
  if(!/[\w.+-]+@[\w-]+\.[\w.]+/.test(body))rep.push({level:'warn',msg:'No email address found in the header.'});
- if(/\b(I am|I have|my)\b/.test(body))rep.push({level:'suggest',msg:'First-person phrasing found. CVs usually drop "I" and "my" (write "Managed..." not "I managed...").'});
+ if(/\b(I am|I have|my)\b/.test(body))rep.push({level:'suggest',msg:'First-person phrasing found. Drop "I" and "my" (write "Managed..." not "I managed...").'});
  const out=[];for(const k of ORDER){const b=sec[k].join('\n').replace(/^\n+|\n+$/g,'').replace(/\n{3,}/g,'\n\n');if(!b.trim())continue;out.push(k==='header'?b:TITLES[k]+'\n'+b)}
  return{refined:out.join('\n\n').trim(),report:rep}}
 
-/* ============ jobs ============ */
+/* ================= the agent's brain: skills, roles, matching, advice ================= */
+const SK={ // skill -> search terms
+'financial modeling':['financial model','fmva','dcf','three-statement'],'valuation':['valuation'],'financial analysis':['financial analy','fp&a','variance analysis'],
+'budgeting & forecasting':['budgeting','forecasting'],'accounting':['accounting','bookkeeping','ifrs'],'risk management':['risk management','risk analysis'],'banking':['banking'],'investment research':['equity research','investment research','portfolio'],
+'blockchain':['blockchain','distributed ledger'],'defi':['defi','decentralized finance','decentralised finance','amm','lending protocol'],'cryptocurrency':['crypto','bitcoin','ethereum','digital asset'],
+'smart contracts':['smart contract','solidity'],'tokenomics':['tokenomics','token economics'],'web3':['web3','web 3'],'stablecoins':['stablecoin'],'on-chain analytics':['on-chain','onchain','dune analytics','glassnode','nansen'],
+'research':['research'],'market research':['market research','competitor analysis','market analysis'],'data analysis':['data analy','analytics','insights'],'report writing':['report writing','white paper','whitepaper','research report'],
+'policy & regulation':['regulation','regulatory','policy','compliance','mica'],'sustainability / esg':['sustainab','esg','carbon','climate'],
+'excel':['excel','spreadsheet','google sheets'],'sql':['sql','postgres','mysql','bigquery'],'python':['python','pandas'],'data visualisation':['tableau','power bi','data visuali','looker'],'statistics':['statistic','regression','econometric'],
+'technical writing':['technical writ','documentation','docs','knowledge base'],'editing':['editor','editing','proofread','copyedit'],'content strategy':['content strategy','content creation','copywriting'],
+'qa testing':['quality assurance','user acceptance','uat','test case','qa tester','software testing','bug report'],'business analysis':['business analy','requirements gathering','user stories','process mapping'],'product analysis':['product analy','product management','product research'],
+'stakeholder management':['stakeholder'],'project management':['project management','agile','scrum','jira'],'community management':['community manag','community strateg','discord','telegram'],
+'ai tools':['artificial intelligence','machine learning','llm','generative ai','chatgpt','prompt engineering'],'javascript':['javascript','typescript','node.js'],'git / apis':['github','rest api','apis']};
+const SKRE={};for(const k in SK)SKRE[k]=new RegExp('(^|[^a-z])('+SK[k].map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')',  'i');
+const skillsIn=t=>Object.keys(SK).filter(k=>SKRE[k].test(t||''));
+const ROLES=[
+ {name:'Digital Assets Research Analyst',skills:['blockchain','defi','cryptocurrency','research','data analysis','tokenomics','on-chain analytics','stablecoins','report writing'],queries:['crypto research analyst','blockchain research analyst','digital assets analyst','defi analyst'],tk:['research','analyst','crypto','blockchain','digital asset','defi','token','web3'],why:'Your blockchain MSc thesis on DeFi, FMVA and years in the Web3 space point here most directly.'},
+ {name:'Fintech Research Analyst',skills:['research','financial analysis','policy & regulation','data analysis','report writing','market research','cryptocurrency','banking'],queries:['fintech analyst','fintech research','payments analyst','financial research analyst'],tk:['fintech','payments','research','analyst','financial'],why:'Combines your banking and finance degree with digital-finance knowledge.'},
+ {name:'Business Analyst (Fintech / Web3)',skills:['business analysis','qa testing','stakeholder management','data analysis','excel','sql','technical writing','project management'],queries:['business analyst fintech','business analyst','product analyst','junior business analyst'],tk:['business analyst','product analyst','systems analyst','requirements'],why:'Your testing (UAT) and documentation work translates well, and these roles often sponsor.'},
+ {name:'Technical Writer (Web3 / Fintech)',skills:['technical writing','blockchain','editing','content strategy','web3','git / apis'],queries:['technical writer blockchain','documentation writer','technical writer fintech','developer documentation'],tk:['technical writer','documentation','content','writer','docs'],why:'Direct match for your documentation mentor and editing work, and good remote demand.'},
+ {name:'QA / UAT Analyst',skills:['qa testing','business analysis','javascript','technical writing','git / apis'],queries:['qa analyst','uat tester','software tester','quality assurance analyst'],tk:['qa','tester','test','quality assurance','uat'],why:'You have user acceptance and product testing experience.'},
+ {name:'Financial Analyst',skills:['financial analysis','financial modeling','valuation','excel','budgeting & forecasting','accounting','investment research'],queries:['financial analyst','junior financial analyst','fp&a analyst','investment analyst'],tk:['financial analyst','finance analyst','fp&a','investment'],why:'Uses your finance degree and FMVA, but you will face many applicants with direct analyst experience.'},
+ {name:'ESG / Sustainable Finance Analyst',skills:['sustainability / esg','research','data analysis','policy & regulation','report writing','financial analysis'],queries:['esg analyst','sustainable finance analyst','sustainability analyst','climate analyst'],tk:['esg','sustainab','climate','carbon'],why:'Your thesis on the ecological impact of DeFi is a rare, relevant angle.'}];
+const cvCorpus=()=>S.cvs.map(c=>c.refined).join('\n');
+function analysis(){const text=cvCorpus();if(!text.trim())return null;const have=skillsIn(text);
+ const roles=ROLES.map(r=>{const hit=r.skills.filter(s=>have.includes(s)),miss=r.skills.filter(s=>!have.includes(s));
+  const tb=r.tk.filter(k=>text.toLowerCase().includes(k)).length/r.tk.length;return{...r,hit,miss,fit:Math.round(100*(0.8*hit.length/r.skills.length+0.2*tb))}}).sort((a,b)=>b.fit-a.fit);
+ return{have,roles,top:roles.slice(0,3)}}
+function adviceList(a){const out=[],t=cvCorpus(),top=a.roles[0];
+ out.push({ic:'🎯',t:'Best-fit direction: '+top.name,x:top.why+(top.miss.length?` To strengthen it, add evidence of: ${top.miss.slice(0,3).join(', ')}.`:'')});
+ const core=['excel','sql','python'].filter(s=>!a.have.includes(s));
+ if(core.length)out.push({ic:'🛠',t:'Close one small skill gap first',x:`Your CV does not show ${core.join(', ')}. Pick one (SQL is the most useful for research and analyst roles) and put a small real project using it in your CV. Skip bootcamps; 20 minutes a day is enough.`});
+ for(const c of S.cvs)for(const r of c.report||[])if(r.level!=='fixed'&&out.length<7&&!out.some(o=>o.x===r.msg))out.push({ic:r.level==='warn'?'⚠️':'💡',t:r.level==='warn'?'Fix this before applying':'CV tip',x:r.msg});
+ if(!/\b(published|report|analysis|brief|whitepaper|paper)\b/i.test(t))out.push({ic:'📄',t:'Add research proof',x:'Rework your MSc thesis into a 6-10 page brief and add 2 short analyses (e.g. stablecoins, DeFi yields). Link them in your CV. Employers hire analysts on evidence, not titles.'});
+ out.push({ic:'🌍',t:'Be realistic about sponsorship',x:'Many roles mentioning sponsorship still need a senior profile or a salary above the visa threshold (UK Skilled Worker about £41,700, Ireland Critical Skills about €40,904, as of 2026; check gov.uk and enterprise.gov.ie). Use remote roles to build experience and references while you apply to sponsors.'});
+ out.push({ic:'💸',t:'Earn while you build',x:'Freelance bounties (for example Superteam Earn) and remote documentation or QA contracts give income and portfolio pieces at one hour a day.'});
+ return out}
+const SENIOR=/\b(senior|sr\.?|lead|head|director|principal|vp|chief|staff|manager)\b/i;
+function scoreJob(j,a){a=a||analysis();const title=j.title.toLowerCase(),jt=skillsIn(j.title+' '+j.descr);
+ if(!a)return{score:0,matched:[],missing:jt.slice(0,5),why:[]};
+ let tm=0,bestRole='';for(const r of a.top){for(const q of r.queries){const w=q.split(' '),f=w.filter(x=>title.includes(x)).length/w.length;if(f>tm){tm=f;bestRole=r.name}}
+  for(const k of r.tk)if(title.includes(k))tm=Math.max(tm,0.6)}
+ const matched=jt.filter(s=>a.have.includes(s)),missing=jt.filter(s=>!a.have.includes(s));
+ const cov=jt.length?matched.length/Math.max(3,Math.min(jt.length,8)):0;
+ let sc=0.45*Math.min(tm,1)+0.45*Math.min(cov,1)+(j.sponsor?0.1:0);
+ if(SENIOR.test(j.title))sc*=0.6;
+ const ex=(S.profile.extra||'').toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);if(ex.some(x=>title.includes(x)||j.descr.toLowerCase().includes(x)))sc=Math.min(1,sc+0.08);
+ const why=[];if(tm>=0.6)why.push('Title fits '+(bestRole||'your target roles'));if(matched.length)why.push(matched.length+' of your skills appear in the ad');if(j.sponsor)why.push('mentions sponsorship/relocation');if(SENIOR.test(j.title))why.push('senior title: likely above your current level');
+ return{score:Math.round(Math.min(sc,1)*100),matched:matched.slice(0,8),missing:missing.slice(0,6),why}}
+const bestCv=j=>{let b=null,bs=-1;const js=skillsIn(j.title+' '+j.descr);for(const c of S.cvs){const s=skillsIn(c.refined).filter(k=>js.includes(k)).length;if(s>bs){bs=s;b=c}}return b};
+
+/* ================= job sources ================= */
 const SPONSOR=/visa sponsor|sponsorship (is )?(available|provided|offered)|we sponsor|relocation (support|assistance|package)|will sponsor|skilled worker|work permit support/i;
 const NOSPONSOR=/no (visa )?sponsorship|unable to sponsor|cannot sponsor|not (able|offer).{0,20}sponsor|must (already )?have (the )?right to work/i;
-const strip=s=>(s||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
-const getJson=async u=>{const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()};
+const strip=s=>(s||'').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
+const getJson=async u=>{const c=new AbortController();setTimeout(()=>c.abort(),15000);const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()};
+const mk=(src,uid,o)=>({uid:src+':'+uid,source:src,title:o.title||'',company:o.company||'',location:o.location||'',remote:o.remote,sponsor:SPONSOR.test(o.descr||'')||!!o.sponsorTag,url:o.url||'',descr:(o.descr||'').slice(0,6000)});
 const SRC={
- async Arbeitnow(){const d=await getJson('https://www.arbeitnow.com/api/job-board-api');return d.data.map(j=>{const t=strip(j.description);return{uid:'an:'+j.slug,source:'Arbeitnow',title:j.title,company:j.company_name,location:j.location,remote:!!j.remote,sponsor:(j.tags||[]).includes('visa_sponsorship')||SPONSOR.test(t),url:j.url,descr:t.slice(0,6000)}})},
- async Remotive(){let out=[];for(const c of['finance-legal','business','writing','data','qa']){try{const d=await getJson(`https://remotive.com/api/remote-jobs?category=${c}&limit=60`);
-  out=out.concat(d.jobs.map(j=>{const t=strip(j.description);return{uid:'rm:'+j.id,source:'Remotive',title:j.title,company:j.company_name,location:j.candidate_required_location,remote:true,sponsor:SPONSOR.test(t),url:j.url,descr:t.slice(0,6000)}}))}catch(e){}}
-  if(!out.length)throw new Error('blocked or no data');return out}};
-const latestCv=()=>S.cvs[S.cvs.length-1];
-function scoreJob(j){const p=S.profile,title=j.title.toLowerCase(),desc=j.descr.toLowerCase(),cv=(latestCv()?.refined||'').toLowerCase();
- if(kw(p.exclude).some(x=>title.includes(x)))return{score:0,matched:[],missing:[]};
- const ts=kw(p.titles).filter(t=>title.includes(t)||t.split(' ').every(w=>title.includes(w))).length;
- const sk=kw(p.skills),matched=sk.filter(s=>desc.includes(s)&&(!cv||cv.includes(s))),missing=sk.filter(s=>desc.includes(s)&&cv&&!cv.includes(s));
- let sc=0.45*Math.min(ts,2)/2+0.45*Math.min(matched.length,6)/6;if(j.sponsor)sc+=0.1;if(p.sponsor_only&&NOSPONSOR.test(j.descr))sc=0;
- return{score:Math.round(Math.min(sc,1)*1000)/10,matched,missing}}
-function addJob(j){if(S.jobs.some(x=>x.uid===j.uid))return false;Object.assign(j,scoreJob(j));j.id=S.next++;j.status='new';S.jobs.push(j);return true}
-function prepare(j){const cv=latestCv();if(!cv)throw new Error('Add a CV first');let t=cv.refined;const line='Relevant to this role: '+j.matched.join(', ');
- if(j.matched.length){t=t.includes('SKILLS\n')?t.replace('SKILLS\n','SKILLS\n'+line+'\n'):t+'\n\nSKILLS\n'+line}
- j.tailored=t;const p=S.profile;
+ async Arbeitnow(a,log){const d=await getJson('https://www.arbeitnow.com/api/job-board-api');log(`Arbeitnow: ${d.data.length} listings`);return d.data.map(j=>mk('Arbeitnow',j.slug,{title:j.title,company:j.company_name,location:j.location,remote:!!j.remote,descr:strip(j.description),url:j.url,sponsorTag:(j.tags||[]).includes('visa_sponsorship')}))},
+ async Remotive(a,log){let out=[];const seen=new Set();for(const q of a.queries.slice(0,6)){try{const d=await getJson('https://remotive.com/api/remote-jobs?limit=40&search='+encodeURIComponent(q));
+   for(const j of d.jobs)if(!seen.has(j.id)){seen.add(j.id);out.push(mk('Remotive',j.id,{title:j.title,company:j.company_name,location:j.candidate_required_location,remote:true,descr:strip(j.description),url:j.url}))}log(`Remotive "${q}": ${d.jobs.length}`)}catch(e){log(`Remotive "${q}" failed (${e.message})`)}}
+  if(!out.length)throw new Error('no data');return out},
+ async RemoteOK(a,log){const d=(await getJson('https://remoteok.com/api')).filter(x=>x.position);log(`RemoteOK: ${d.length} listings`);return d.map(j=>mk('RemoteOK',j.id,{title:j.position,company:j.company,location:j.location||'Worldwide',remote:true,descr:strip(j.description),url:j.url}))},
+ async Himalayas(a,log){const d=await getJson('https://himalayas.app/jobs/api?limit=100');const l=d.jobs||[];log(`Himalayas: ${l.length} listings`);return l.map(j=>mk('Himalayas',j.guid||j.title,{title:j.title,company:j.companyName,location:(j.locationRestrictions||[]).join(', ')||'Worldwide',remote:true,descr:strip(j.description||j.excerpt),url:j.applicationLink||j.guid}))}};
+async function runAgent(logEl){const a=analysis();const log=m=>{if(logEl){logEl.innerHTML+=`<div>${esc(m)}</div>`;logEl.scrollTop=1e9}};
+ if(!a){say('Add a CV first so the agent knows what to look for');return}
+ const queries=[...new Set(a.top.flatMap(r=>r.queries))];log('Read your CVs: '+a.have.length+' skills detected');log('Best-fit roles: '+a.top.map(r=>r.name).join(' | '));log('Searching for: '+queries.slice(0,6).join(', '));
+ const ctx={queries};let added=0,seen=0;
+ for(const k in SRC){try{const list=await SRC[k](ctx,log);for(const j of list){seen++;if(S.profile.remote_only&&!j.remote)continue;if(S.profile.sponsor_only&&!j.sponsor)continue;if(NOSPONSOR.test(j.descr)&&S.profile.sponsor_only)continue;
+   if(S.jobs.some(x=>x.uid===j.uid))continue;const s=scoreJob(j,a);if(s.score<35)continue;Object.assign(j,s,{id:S.next++,status:'new',found:Date.now()});S.jobs.push(j);added++}}catch(e){log(`${k} unavailable from your browser (${e.message})`)}}
+ save();log(`Done. Reviewed ${seen} listings, kept ${added} strong matches.`);return added}
+const enc=encodeURIComponent;
+function searchLinks(a){const q=a?a.top[0].queries[0]:'research analyst';return[
+ ['LinkedIn (remote)',`https://www.linkedin.com/jobs/search/?keywords=${enc(q)}&f_WT=2`],['LinkedIn (visa sponsorship)',`https://www.linkedin.com/jobs/search/?keywords=${enc(q+' visa sponsorship')}`],
+ ['Indeed Ireland',`https://ie.indeed.com/jobs?q=${enc(q+' visa sponsorship')}`],['Indeed UK',`https://uk.indeed.com/jobs?q=${enc(q+' visa sponsorship')}`],
+ ['Google Jobs',`https://www.google.com/search?q=${enc(q+' remote jobs')}&ibp=htl;jobs`],['Web3.career',`https://web3.career/?q=${enc(q)}`],['Superteam Earn (bounties)','https://earn.superteam.fun/'],
+ ['UK licensed sponsors list','https://www.gov.uk/government/publications/register-of-licensed-sponsors-workers'],['Ireland employment permits','https://enterprise.gov.ie/en/what-we-do/workplace-and-skills/employment-permits/']]}
+
+/* ================= tailoring ================= */
+function prepare(j){const cv=bestCv(j);if(!cv)throw new Error('Add a CV first');let t=cv.refined;
+ if(j.matched.length){const line='Relevant to this role: '+j.matched.join(', ');t=t.includes('SKILLS\n')?t.replace('SKILLS\n','SKILLS\n'+line+'\n'):t+'\n\nSKILLS\n'+line}
+ j.tailored=t;j.cvName=cv.name;const p=S.profile;
  j.cover=`Dear Hiring Team at ${j.company||'[Company]'},\n\nI am applying for the ${j.title} role. My background combines a BSc in Banking and Finance (Cum Laude), an FMVA credential, and an MSc in Blockchain Technology and Digital Currencies (coursework and thesis completed; certificate pending), with six years of work in the blockchain and digital assets ecosystem.\n\nThe parts of your description that match my experience are: ${j.matched.length?j.matched.join(', '):'[add 2-3 specifics from the job post]'}. [Add one concrete achievement here, with a number.]\n\nI am based in ${p.location||'Nigeria'} and ${j.remote?'am happy to work remotely':'would need relocation support'}${j.sponsor?'; I understand this role may offer visa sponsorship':''}. I would welcome the chance to discuss how I can contribute.\n\nKind regards,\n${p.name||'[Your name]'}\n${p.email||''}`;
  if(j.status==='new')j.status='review'}
 
-/* ============ UI ============ */
-const tabs={cvs:'1. CVs',profile:'2. Profile',jobs:'3. Jobs',queue:'4. Approval queue',data:'Backup'};let tab='cvs';
-function nav(){$('#nav').innerHTML=Object.entries(tabs).map(([k,v])=>`<button class="${k==tab?'on':''}" onclick="go('${k}')">${v}</button>`).join('')}
-function go(t){tab=t;nav();({cvs,profile,jobs,queue,data})[t]()}
-function cvs(){$('#main').innerHTML=`<div class="card"><b>Add a CV</b><p class="mut">Upload .docx or .pdf, or paste text. Everything stays in this browser on your phone. The newest CV is used for matching.</p>
-<input type="file" id="f" accept=".docx,.pdf,.txt"><label>Or paste text</label><textarea id="pt" style="min-height:100px"></textarea><p><button class="p" onclick="upl()">Refine CV</button></p></div>`+
-S.cvs.slice().reverse().map(c=>`<div class="card"><div class="row"><b>${esc(c.name)}</b><span class="mut">#${c.id}</span><span style="flex:1"></span><button class="s" onclick="dlCv(${c.id})">Download .docx</button><button class="p" onclick="saveCv(${c.id})">Save edits</button><button class="r" onclick="delCv(${c.id})">Delete</button></div>
-<ul>${c.report.map(r=>`<li class="${r.level}">${esc(r.msg)}</li>`).join('')||'<li>No issues found.</li>'}</ul>
-<label>Refined CV (editable)</label><textarea id="r${c.id}">${esc(c.refined)}</textarea><details><summary class="mut">Original text</summary><textarea readonly>${esc(c.text)}</textarea></details></div>`).join('')}
-async function upl(){const f=$('#f').files[0];let text=$('#pt').value,name='pasted';
- try{if(f){name=f.name;const buf=await f.arrayBuffer(),n=f.name.toLowerCase();text=n.endsWith('.docx')?await extractDocx(buf):n.endsWith('.pdf')?await extractPdf(buf):new TextDecoder().decode(buf)}
- if(text.trim().length<80)return say('Could not read enough text. Paste the CV text instead.');
- const r=refine(text);S.cvs.push({id:S.next++,name,text,refined:r.refined,report:r.report});save();say('CV refined');cvs()}catch(e){say(e.message)}}
+/* ================= optional AI (Gemini free key) ================= */
+async function askAI(prompt){const k=S.profile.gkey;if(!k)throw new Error('Add a free Gemini API key in Settings to use the AI advisor');
+ const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${S.profile.gmodel||'gemini-flash-latest'}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':k},body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}]})});
+ const d=await r.json();if(!r.ok)throw new Error(d.error?.message||'AI request failed');return d.candidates?.[0]?.content?.parts?.map(p=>p.text).join('')||'(no answer)'}
+const AI_RULES='You are a careful career advisor for a Nigerian finance/blockchain professional seeking remote roles and visa-sponsored jobs in Ireland, UK and Canada. Never invent experience, qualifications or visa facts; say when something must be checked on official government sites. Be concise and practical.';
+
+/* ================= UI ================= */
+const TABS={home:['🏠','Home'],cvs:['📄','CVs'],jobs:['🔎','Jobs'],queue:['✅','Queue'],advisor:['💬','Advisor']};let tab='home';
+function nav(){const q=S.jobs.filter(j=>j.status==='review').length;$('#nav').innerHTML=Object.entries(TABS).map(([k,[i,l]])=>`<button class="${k==tab?'on':''}" onclick="go('${k}')"><span>${i}</span>${l}${k=='queue'&&q?`<em>${q}</em>`:''}</button>`).join('')}
+function go(t){tab=t;nav();window.scrollTo(0,0);({home,cvs,jobs,queue,advisor,settings})[t]()}
+const J=id=>S.jobs.find(j=>j.id==id);
+const ring=v=>`<div class="ring" style="--v:${v}"><b>${v}</b></div>`;
+function home(){const a=analysis();let h='';
+ h+=`<div class="card hero"><h2>${a?'Welcome back':'Let\'s get started'}</h2><p class="mut">${a?`I've read ${S.cvs.length} CV${S.cvs.length>1?'s':''} and found ${a.have.length} skills. I look for jobs that match them, show you each one, and only prepare an application after you approve.`:'Upload your CVs (docx or PDF). I will clean them to international standards, work out your best-fit roles, and find matching jobs.'}</p>
+ <button class="p big" onclick="${a?'agentRun()':"go('cvs')"}" id="agentBtn">${a?'🚀 Find jobs that match my CV':'📄 Add my CV'}</button><div class="log" id="log" style="display:none"></div></div>`;
+ if(a){h+=`<div class="card"><h2>Your best-fit roles</h2><p class="mut">Ranked from the skills found in your CVs.</p>`+a.top.map(r=>`<div style="margin:12px 0"><div class="row"><b>${esc(r.name)}</b><span class="sp"></span><b>${r.fit}%</b></div><div class="bar"><i style="width:${r.fit}%"></i></div>
+  <div>${r.hit.map(s=>`<span class="chip ok">${esc(s)}</span>`).join('')}${r.miss.slice(0,3).map(s=>`<span class="chip no">add: ${esc(s)}</span>`).join('')}</div></div>`).join('')+`</div>
+ <div class="card"><h2>Your skills</h2>${a.have.map(s=>`<span class="chip">${esc(s)}</span>`).join('')||'<span class="mut">None detected yet.</span>'}</div>
+ <div class="card"><h2>Advice for you</h2>${adviceList(a).map(x=>`<div class="adv"><div class="ic">${x.ic}</div><div><b>${esc(x.t)}</b><div class="mut" style="font-size:14px">${esc(x.x)}</div></div></div>`).join('')}</div>`;
+  const top=S.jobs.filter(j=>j.status==='new').sort((x,y)=>y.score-x.score).slice(0,3);
+  if(top.length)h+=`<h3 style="margin:16px 4px 8px">Top matches</h3>`+top.map(j=>jcard(j,'jobs')).join('')}
+ $('#main').innerHTML=h}
+async function agentRun(){const b=$('#agentBtn'),l=$('#log');b.disabled=true;b.textContent='Agent working…';l.style.display='block';l.innerHTML='';
+ const n=await runAgent(l);b.disabled=false;b.textContent='🚀 Find jobs that match my CV';if(n){say(`Found ${n} matches`);setTimeout(()=>go('jobs'),900)}else say('No new matches. Try the search links under Jobs.');nav()}
+function cvs(){$('#main').innerHTML=`<div class="card"><h2>Add a CV</h2><p class="mut">Upload .docx or .pdf, or paste text. Add as many versions as you like; the agent reads them all. Data stays on this phone.</p>
+ <input type="file" id="f" accept=".docx,.pdf,.txt" multiple><label>Or paste text</label><textarea id="pt" style="min-height:90px"></textarea><p><button class="p big" onclick="upl()">Refine to international standard</button></p></div>`+
+ S.cvs.slice().reverse().map(c=>`<div class="card"><div class="row"><b>${esc(c.name)}</b><span class="sp"></span><button onclick="dlCv(${c.id})">⬇ .docx</button><button class="p" onclick="saveCv(${c.id})">Save</button><button class="r" onclick="delCv(${c.id})">🗑</button></div>
+ <ul>${c.report.map(r=>`<li class="${r.level}">${esc(r.msg)}</li>`).join('')||'<li class="fixed">No issues found.</li>'}</ul>
+ <label>Refined CV (editable)</label><textarea id="r${c.id}">${esc(c.refined)}</textarea><details><summary>Original text</summary><textarea readonly>${esc(c.text)}</textarea></details></div>`).join('')}
+async function upl(){const files=[...($('#f').files||[])];const items=[];
+ try{for(const f of files){const buf=await f.arrayBuffer(),n=f.name.toLowerCase();items.push([f.name,n.endsWith('.docx')?await extractDocx(buf):n.endsWith('.pdf')?await extractPdf(buf):new TextDecoder().decode(buf)])}}catch(e){return say(e.message)}
+ if($('#pt').value.trim())items.push(['pasted CV',$('#pt').value]);let ok=0;
+ for(const[name,text]of items){if(text.trim().length<80){say(`Could not read enough text from ${name}. Paste it instead.`);continue}const r=refine(text);S.cvs.push({id:S.next++,name,text,refined:r.refined,report:r.report});ok++}
+ save();if(ok){say(ok+' CV(s) refined');go('home')}}
 function saveCv(id){S.cvs.find(c=>c.id==id).refined=$('#r'+id).value;save();say('Saved')}
 function delCv(id){if(confirm('Delete this CV?')){S.cvs=S.cvs.filter(c=>c.id!=id);save();cvs()}}
 function dlCv(id){download(makeDocx(S.cvs.find(c=>c.id==id).refined),'cv-'+id+'.docx')}
-function profile(){const p=S.profile,F=(k,l)=>`<label>${l}</label><input id="p_${k}" value="${esc(p[k])}">`;
- $('#main').innerHTML=`<div class="card">${F('name','Full name')}${F('email','Email')}${F('phone','Phone')}${F('location','Location')}
-<label>Target job titles (comma separated)</label><textarea id="p_titles" style="min-height:70px">${esc(p.titles)}</textarea><label>Skills to match</label><textarea id="p_skills" style="min-height:70px">${esc(p.skills)}</textarea><label>Exclude titles containing</label><textarea id="p_exclude" style="min-height:50px">${esc(p.exclude)}</textarea>
-<label><input type="checkbox" id="p_remote_only" style="width:auto" ${p.remote_only?'checked':''}> Remote roles only</label><label><input type="checkbox" id="p_sponsor_only" style="width:auto" ${p.sponsor_only?'checked':''}> Only roles mentioning visa sponsorship / relocation</label>
-<p><button class="p" onclick="saveP()">Save</button></p></div>`}
-function saveP(){['name','email','phone','location','titles','skills','exclude'].forEach(k=>S.profile[k]=$('#p_'+k).value);S.profile.remote_only=$('#p_remote_only').checked;S.profile.sponsor_only=$('#p_sponsor_only').checked;save();say('Saved')}
-const jcard=(j,mode)=>`<div class="card"><div class="row"><span class="score">${j.score}%</span><div style="flex:1"><b>${esc(j.title)}</b> <span class="mut">${esc(j.company)} · ${esc(j.location)} · ${esc(j.source)}</span></div></div>
-<div>${j.remote?'<span class="tag">Remote</span>':''}${j.sponsor?'<span class="tag ok">Mentions sponsorship/relocation</span>':'<span class="tag no">Sponsorship not mentioned</span>'}${j.matched.map(m=>`<span class="tag ok">${esc(m)}</span>`).join('')}${j.missing.map(m=>`<span class="tag no">gap: ${esc(m)}</span>`).join('')}</div>
-<details><summary class="mut">Description</summary><p>${esc(j.descr.slice(0,1500))}</p></details>
-<p class="row">${j.url?`<a href="${esc(j.url)}" target="_blank" rel="noopener"><button class="s">Open posting</button></a>`:''}${mode=='jobs'?`<button class="p" onclick="prep(${j.id})">Prepare application</button><button class="r" onclick="rej(${j.id})">Dismiss</button>`:''}</p>
-${mode=='queue'?`<label>Tailored CV</label><textarea id="t${j.id}">${esc(j.tailored)}</textarea><label>Cover letter (complete the [brackets])</label><textarea id="c${j.id}">${esc(j.cover)}</textarea>
-<p class="row"><button class="s" onclick="svJ(${j.id})">Save edits</button><button class="s" onclick="dlJ(${j.id})">Download CV .docx</button><button class="s" onclick="cpy(${j.id})">Copy letter</button>
-${j.status=='review'?`<button class="g" onclick="appr(${j.id})">Approve</button><button class="r" onclick="rej(${j.id});go('queue')">Reject</button>`:''}${j.status=='approved'?`<span class="tag ok">Approved</span><button class="g" onclick="applied(${j.id})">I submitted it</button>`:''}${j.status=='applied'?'<span class="tag ok">Applied</span>':''}</p>`:''}</div>`;
-const J=id=>S.jobs.find(j=>j.id==id);
-function jobs(){const l=S.jobs.filter(j=>j.status=='new').sort((a,b)=>b.score-a.score);
- $('#main').innerHTML=`<div class="card"><div class="row"><button class="p" onclick="refresh()">Fetch new jobs</button><span class="mut">Arbeitnow, Remotive. If a source is blocked by your browser, paste a job below.</span></div></div>
-<div class="card"><b>Add a job manually</b><label>Title</label><input id="m_t"><label>Company</label><input id="m_c"><label>Link</label><input id="m_u"><label>Description (paste)</label><textarea id="m_d" style="min-height:100px"></textarea>
-<label><input type="checkbox" id="m_r" style="width:auto"> Remote</label><p><button class="s" onclick="manual()">Add job</button></p></div>`+(l.map(j=>jcard(j,'jobs')).join('')||'<div class="card mut">No jobs yet.</div>')}
-async function refresh(){say('Fetching…');let added=0,errs=[];for(const k in SRC){try{for(const j of await SRC[k]()){if(S.profile.remote_only&&!j.remote)continue;if(S.profile.sponsor_only&&!j.sponsor)continue;
- const t={...j};Object.assign(t,scoreJob(t));if(t.score<25)continue;if(addJob(j))added++}}catch(e){errs.push(k+': '+e.message)}}save();say(`Added ${added}. ${errs.join(' | ')}`);jobs()}
-function manual(){const t=$('#m_t').value.trim();if(!t)return say('Enter a title');const d=$('#m_d').value;
- addJob({uid:'m:'+Date.now(),source:'Manual',title:t,company:$('#m_c').value,location:'',remote:$('#m_r').checked,sponsor:SPONSOR.test(d),url:$('#m_u').value,descr:d});save();jobs()}
-function prep(id){try{prepare(J(id));save();say('Ready in Approval queue');go('queue')}catch(e){say(e.message)}}
-function rej(id){J(id).status='rejected';save();if(tab=='jobs')jobs()}
+const jcard=(j,mode)=>`<div class="card"><div class="row" style="align-items:flex-start">${ring(j.score)}<div class="sp"><b>${esc(j.title)}</b><div class="mut">${esc(j.company)} · ${esc(j.location||'')} · ${esc(j.source)}</div></div></div>
+<div style="margin-top:8px">${j.remote?'<span class="chip gr">Remote</span>':''}${j.sponsor?'<span class="chip ok">Sponsorship / relocation mentioned</span>':'<span class="chip no">Sponsorship not mentioned</span>'}</div>
+${j.why&&j.why.length?`<div class="mut" style="margin:6px 0">Why: ${esc(j.why.join(' · '))}</div>`:''}
+<div>${(j.matched||[]).map(m=>`<span class="chip ok">${esc(m)}</span>`).join('')}${(j.missing||[]).map(m=>`<span class="chip no">gap: ${esc(m)}</span>`).join('')}</div>
+<details><summary>Description</summary><p>${esc((j.descr||'').slice(0,1500))}</p></details>
+<div class="row" style="margin-top:8px">${j.url?`<a href="${esc(j.url)}" target="_blank" rel="noopener"><button>Open posting</button></a>`:''}${mode=='jobs'?`<button class="p" onclick="prep(${j.id})">Prepare application</button><button class="r" onclick="rej(${j.id})">Dismiss</button>`:''}</div>
+${mode=='queue'?`<p class="mut">CV used: ${esc(j.cvName||'')}</p><label>Tailored CV</label><textarea id="t${j.id}">${esc(j.tailored)}</textarea><label>Cover letter (complete the [brackets])</label><textarea id="c${j.id}">${esc(j.cover)}</textarea>
+<div class="row" style="margin-top:8px"><button onclick="svJ(${j.id})">Save</button><button onclick="dlJ(${j.id})">⬇ CV</button><button onclick="cpy(${j.id})">Copy letter</button>${S.profile.gkey?`<button onclick="polish(${j.id})">✨ Improve letter</button>`:''}
+${j.status=='review'?`<button class="g" onclick="appr(${j.id})">Approve</button><button class="r" onclick="rej(${j.id});queue()">Reject</button>`:''}${j.status=='approved'?`<span class="chip ok">Approved</span><button class="g" onclick="applied(${j.id})">I submitted it</button>`:''}${j.status=='applied'?'<span class="chip ok">Applied</span>':''}</div>`:''}</div>`;
+function jobs(){const a=analysis(),l=S.jobs.filter(j=>j.status=='new').sort((x,y)=>y.score-x.score);
+ $('#main').innerHTML=`<div class="card"><h2>Job matches</h2><button class="p big" onclick="agentRun2()" id="agentBtn2">🚀 Find jobs that match my CV</button><div class="log" id="log" style="display:none"></div></div>`+
+ (l.map(j=>jcard(j,'jobs')).join('')||'<div class="card mut">No matches yet. Run the agent above, or use the search links below.</div>')+
+ `<div class="card"><h3>Search more sites (opens in a new tab)</h3><p class="mut">Pre-filled from your best-fit role. LinkedIn and Indeed do not allow automated fetching, so open them here and paste interesting jobs below.</p>${searchLinks(a).map(([n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener"><span class="chip">${esc(n)}</span></a>`).join('')}</div>
+ <div class="card"><h3>Add a job manually</h3><input id="m_t" placeholder="Job title"><input id="m_c" placeholder="Company" style="margin-top:8px"><input id="m_u" placeholder="Link" style="margin-top:8px"><textarea id="m_d" placeholder="Paste the job description" style="min-height:100px;margin-top:8px"></textarea>
+ <label><input type="checkbox" id="m_r" style="width:auto"> Remote</label><p><button onclick="manual()">Add and score</button></p></div>`}
+async function agentRun2(){const b=$('#agentBtn2'),l=$('#log');b.disabled=true;b.textContent='Agent working…';l.style.display='block';l.innerHTML='';const n=await runAgent(l);b.disabled=false;b.textContent='🚀 Find jobs that match my CV';if(n){say(`Found ${n} matches`);jobs()}}
+function manual(){const t=$('#m_t').value.trim();if(!t)return say('Enter a title');const d=$('#m_d').value;const j=mk('Manual',Date.now(),{title:t,company:$('#m_c').value,remote:$('#m_r').checked,descr:d,url:$('#m_u').value});
+ Object.assign(j,scoreJob(j),{id:S.next++,status:'new',found:Date.now()});S.jobs.push(j);save();jobs()}
+function prep(id){try{prepare(J(id));save();say('Ready in your approval queue');go('queue')}catch(e){say(e.message)}}
+function rej(id){J(id).status='rejected';save();if(tab=='jobs')jobs();nav()}
 function svJ(id){const j=J(id);j.tailored=$('#t'+id).value;j.cover=$('#c'+id).value;save();say('Saved')}
-function appr(id){svJ(id);J(id).status='approved';save();say('Approved. Open the posting and submit.');queue()}
+function appr(id){svJ(id);J(id).status='approved';save();say('Approved. Open the posting and submit.');queue();nav()}
 function applied(id){J(id).status='applied';save();queue()}
 function dlJ(id){download(makeDocx(J(id).tailored),'cv-'+(J(id).company||'job')+'.docx')}
 function cpy(id){navigator.clipboard.writeText($('#c'+id).value).then(()=>say('Copied'))}
+async function polish(id){const j=J(id);say('Improving…');try{const r=await askAI(`${AI_RULES}\n\nRewrite this cover letter to be sharper and more specific for the job below. Keep every factual claim exactly as written; do not add new experience. Keep [bracketed] placeholders. Return only the letter.\n\nJOB: ${j.title} at ${j.company}\n${j.descr.slice(0,2500)}\n\nLETTER:\n${$('#c'+id).value}`);$('#c'+id).value=r;say('Done. Review it before approving')}catch(e){say(e.message)}}
 function queue(){const l=S.jobs.filter(j=>['review','approved','applied'].includes(j.status));
- $('#main').innerHTML=`<div class="card mut">Nothing is marked approved until you tap Approve. After approving, open the posting and submit with the downloaded CV and the letter.</div>`+(l.map(j=>jcard(j,'queue')).join('')||'<div class="card mut">Queue is empty.</div>')}
-function data(){$('#main').innerHTML=`<div class="card"><b>Backup</b><p class="mut">Your data lives only in this browser. Clearing site data deletes it, so export a backup now and then.</p>
-<p class="row"><button class="p" onclick="exp()">Export backup</button><input type="file" id="imp" accept=".json" onchange="imp()"></p></div>`}
+ $('#main').innerHTML=`<div class="card"><h2>Approval queue</h2><p class="mut">Nothing counts as approved until you tap Approve. After approving, open the posting and submit with the downloaded CV and the letter.</p></div>`+(l.map(j=>jcard(j,'queue')).join('')||'<div class="card mut">Queue is empty. Prepare an application from Jobs.</div>')}
+function advisor(){const a=analysis();$('#main').innerHTML=`<div class="card"><h2>Career advisor</h2><p class="mut">${S.profile.gkey?'AI advisor is on. It sees your CV text and preferences.':'Add a free Gemini API key in Settings for open-ended questions. Without it, the advice on Home still works.'}</p>
+ <div id="chat">${S.chat.map(m=>`<div class="card" style="background:${m.r=='u'?'#eef0ff':'#f6fbf9'}"><b>${m.r=='u'?'You':'Advisor'}</b><div style="white-space:pre-wrap">${esc(m.t)}</div></div>`).join('')}</div>
+ <textarea id="q" style="min-height:70px" placeholder="e.g. Which of my CVs should I use for a fintech analyst role in Ireland?"></textarea><p><button class="p big" onclick="ask()">Ask</button></p>
+ <div class="row">${['What should I improve first?','How do I get a visa-sponsored job from Nigeria?','Write a CV summary for me'].map(x=>`<button onclick="$('#q').value='${x}'">${x}</button>`).join('')}</div></div>`}
+async function ask(){const q=$('#q').value.trim();if(!q)return;const a=analysis();S.chat.push({r:'u',t:q});save();advisor();say('Thinking…');
+ try{const r=await askAI(`${AI_RULES}\n\nCANDIDATE SKILLS DETECTED: ${a?a.have.join(', '):'none'}\nBEST-FIT ROLES: ${a?a.top.map(r=>r.name).join('; '):''}\nCVS:\n${cvCorpus().slice(0,7000)}\n\nQUESTION: ${q}`);S.chat.push({r:'a',t:r})}catch(e){S.chat.push({r:'a',t:'Could not answer: '+e.message})}save();advisor()}
+function settings(){const p=S.profile,F=(k,l,t)=>`<label>${l}</label><input id="p_${k}" value="${esc(p[k])}" ${t||''}>`;
+ $('#main').innerHTML=`<div class="card"><h2>Settings</h2>${F('name','Full name')}${F('email','Email')}${F('phone','Phone')}${F('location','Where you are based')}${F('extra','Extra keywords to favour (comma separated)')}
+ <label><input type="checkbox" id="p_remote_only" style="width:auto" ${p.remote_only?'checked':''}> Remote roles only</label><label><input type="checkbox" id="p_sponsor_only" style="width:auto" ${p.sponsor_only?'checked':''}> Only roles mentioning sponsorship / relocation</label>
+ <label>Free Gemini API key (optional, for the AI advisor)</label><input id="p_gkey" type="password" value="${esc(p.gkey)}" placeholder="From aistudio.google.com/apikey"><p class="mut">The key is saved only in this browser and sent only to Google when you ask the advisor.</p>${F('gmodel','AI model name')}
+ <p><button class="p big" onclick="saveP()">Save settings</button></p></div>
+ <div class="card"><h3>Backup</h3><p class="mut">Your data lives only in this browser. Export a backup now and then.</p><div class="row"><button onclick="exp()">Export backup</button><input type="file" id="imp" accept=".json" onchange="imp()"></div></div>`}
+function saveP(){['name','email','phone','location','extra','gkey','gmodel'].forEach(k=>S.profile[k]=$('#p_'+k).value.trim());S.profile.remote_only=$('#p_remote_only').checked;S.profile.sponsor_only=$('#p_sponsor_only').checked;save();say('Saved')}
 function exp(){download(new Blob([JSON.stringify(S)],{type:'application/json'}),'jobpilot-backup.json')}
-async function imp(){try{const d=JSON.parse(await $('#imp').files[0].text());Object.assign(S,d);save();say('Restored');go('cvs')}catch(e){say('Invalid backup')}}
-go('cvs');
+async function imp(){try{const d=JSON.parse(await $('#imp').files[0].text());Object.assign(S,d);save();say('Restored');go('home')}catch(e){say('Invalid backup')}}
+if(S.jobs.length){const a=analysis();if(a)S.jobs.forEach(j=>{if(j.status=='new'&&j.matched===undefined)Object.assign(j,scoreJob(j,a))})}
+go('home');
 </script></body></html>
