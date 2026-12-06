@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JobPilot</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mut:#6b7686;--acc:#2457d6;--ok:#1a7f4b;--warn:#b45309;--bad:#b91c1c;--line:#e3e7ee}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#fff;border-bottom:1px solid var(--line);padding:10px 14px;position:sticky;top:0;z-index:5}
+header b{font-size:18px}nav{display:flex;gap:4px;overflow-x:auto;margin-top:6px}nav button{border:0;background:none;padding:8px 10px;border-radius:8px;cursor:pointer;font:inherit;color:var(--mut);white-space:nowrap}
+nav button.on{background:#e8eefc;color:var(--acc);font-weight:600}
+main{max-width:980px;margin:14px auto;padding:0 12px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+button.p,button.s,button.g,button.r{border-radius:8px;padding:9px 14px;cursor:pointer;font:inherit}
+button.p{background:var(--acc);color:#fff;border:0}button.s{background:#fff;border:1px solid var(--line)}
+button.g{background:var(--ok);color:#fff;border:0}button.r{background:#fff;color:var(--bad);border:1px solid var(--bad)}
+input,textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit}textarea{min-height:220px;font-family:ui-monospace,monospace;font-size:13px}
+label{display:block;font-weight:600;margin:10px 0 4px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;background:#eef1f6;margin:2px 4px 2px 0}.tag.ok{background:#dcf3e6;color:var(--ok)}.tag.no{background:#fde8d4;color:var(--warn)}
+.score{font-weight:700;font-size:18px;color:var(--acc)}.mut{color:var(--mut);font-size:13px}.fixed{color:var(--ok)}.suggest{color:var(--warn)}.warn{color:var(--bad)}
+</style></head><body>
+<header><b>JobPilot</b> <span class="mut" id="msg"></span><nav id="nav"></nav></header>
+<main id="main"></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+/* ============ storage (all data stays in this browser) ============ */
+const DEF={name:'',email:'',phone:'',location:'Nigeria',
+ titles:'research analyst, fintech analyst, blockchain research, digital assets, business analyst, technical writer',
+ skills:'financial modeling, valuation, blockchain, defi, research, analysis, excel, technical writing, documentation, qa testing, fintech, sustainability',
+ exclude:'senior director, vp , principal engineer, full stack, frontend developer, backend developer',remote_only:true,sponsor_only:false};
+const S=(()=>{try{return JSON.parse(localStorage.getItem('jobpilot')||'null')}catch(e){return null}})()||{profile:{...DEF},cvs:[],jobs:[],next:1};
+const save=()=>localStorage.setItem('jobpilot',JSON.stringify(S));
+const $=s=>document.querySelector(s);const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const say=t=>{$('#msg').textContent=t;setTimeout(()=>{if($('#msg').textContent==t)$('#msg').textContent=''},7000)};
+const kw=s=>(s||'').split(/[,\n]/).map(x=>x.trim().toLowerCase()).filter(Boolean);
+
+/* ============ zip read / write ============ */
+async function inflateRaw(u8){const ds=new DecompressionStream('deflate-raw');const w=ds.writable.getWriter();w.write(u8);w.close();return new Uint8Array(await new Response(ds.readable).arrayBuffer())}
+async function unzipEntry(buf,want){const v=new DataView(buf),u8=new Uint8Array(buf);let e=u8.length-22;
+ while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('Not a docx file');
+ let n=v.getUint16(e+10,true),p=v.getUint32(e+16,true);
+ for(let i=0;i<n;i++){const meth=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true);
+  const name=new TextDecoder().decode(u8.slice(p+46,p+46+nl));
+  if(name===want){const ln=v.getUint16(lo+26,true),lx=v.getUint16(lo+28,true),ds=lo+30+ln+lx,data=u8.slice(ds,ds+cs);return meth===0?data:await inflateRaw(data)}
+  p+=46+nl+xl+cl}
+ throw new Error('Entry not found')}
+const CRC=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=u=>{let c=0xFFFFFFFF;for(const b of u)c=CRC[(c^b)&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zipStore(files){const te=new TextEncoder(),parts=[],cd=[];let off=0;
+ for(const[name,content]of files){const nb=te.encode(name),d=te.encode(content),crc=crc32(d);
+  const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(10,0,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nb.length,true);
+  parts.push(new Uint8Array(h.buffer),nb,d);
+  const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,off,true);
+  cd.push(new Uint8Array(c.buffer),nb);off+=30+nb.length+d.length}
+ const cdLen=cd.reduce((a,b)=>a+b.length,0),end=new DataView(new ArrayBuffer(22));end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,cdLen,true);end.setUint32(16,off,true);
+ return new Blob([...parts,...cd,new Uint8Array(end.buffer)],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})}
+const xe=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function makeDocx(text){const ps=text.split('\n').map(l=>{const head=l===l.toUpperCase()&&/[A-Z]/.test(l)&&l.length>3&&l.length<40,b=l.startsWith('- ');const t=xe(b?'\u2022 '+l.slice(2):l);
+ return `<w:p><w:pPr><w:spacing w:after="${head?120:40}"/></w:pPr><w:r><w:rPr>${head?'<w:b/><w:sz w:val="24"/>':'<w:sz w:val="21"/>'}</w:rPr><w:t xml:space="preserve">${t}</w:t></w:r></w:p>`}).join('');
+ return zipStore([['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'],
+ ['_rels/.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+ ['word/document.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+ps+'<w:sectPr><w:pgMar w:top="1000" w:right="1000" w:bottom="1000" w:left="1000"/></w:sectPr></w:body></w:document>']])}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+
+/* ============ text extraction ============ */
+async function extractDocx(buf){const xml=new TextDecoder().decode(await unzipEntry(buf,'word/document.xml'));
+ return (xml.match(/<w:p[ >][\s\S]*?<\/w:p>/g)||[]).map(p=>{let t=[...p.replace(/<w:tab\/>/g,'<w:t>\t</w:t>').matchAll(/<w:t[^>]*>([\s\S]*?)<\/w:t>/g)].map(m=>m[1]).join('');
+  t=t.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&');return p.includes('<w:numPr>')&&t.trim()?'- '+t:t}).join('\n')}
+async function extractPdf(buf){if(!window.pdfjsLib)throw new Error('PDF reader could not load (needs internet once). Paste the text instead.');
+ pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+ const pdf=await pdfjsLib.getDocument({data:buf}).promise;let out=[];
+ for(let i=1;i<=pdf.numPages;i++){const items=(await(await pdf.getPage(i)).getTextContent()).items;let y=null,line='';
+  for(const it of items){const ny=it.transform[5];if(y!==null&&Math.abs(ny-y)>3){out.push(line);line=''}line+=it.str+(it.hasEOL?'\n':'');y=ny}out.push(line)}
+ return out.join('\n').replace(/\n{3,}/g,'\n\n').trim()}
+
+/* ============ CV refinement (rules, no AI, never invents content) ============ */
+const ALIAS={summary:['summary','profile','professional summary','career objective','objective','about me','personal statement'],
+experience:['experience','work experience','professional experience','employment history','work history','employment'],
+education:['education','academic background','academic qualifications','education and training','qualifications'],
+skills:['skills','technical skills','core skills','key skills','competencies','skills and tools'],
+certifications:['certifications','certificates','certification','professional certifications','courses'],
+projects:['projects','selected projects','research','publications','research projects'],
+other:['languages','interests','volunteering','awards','references','additional information','hobbies']};
+const ORDER=['header','summary','experience','projects','education','certifications','skills','other'];
+const TITLES={summary:'PROFESSIONAL SUMMARY',experience:'EXPERIENCE',projects:'PROJECTS AND RESEARCH',education:'EDUCATION',certifications:'CERTIFICATIONS',skills:'SKILLS',other:'ADDITIONAL'};
+const PERSONAL=/^\W*(date of birth|d\.?o\.?b\.?|born|age|marital status|gender|sex|religion|nationality|state of origin|place of birth|passport( no| number)?|nin|height|weight|next of kin|father'?s name|mother'?s name|number of children|children)\b\s*[:\-]/i;
+const WEAK=/^(responsible for|duties included|worked on|helped with|assisted in|tasked with)\b/i;
+function heading(l){const t=l.toLowerCase().replace(/[^a-z ]/g,'').trim();if(!t||t.length>40)return null;for(const k in ALIAS)if(ALIAS[k].includes(t))return k;return null}
+function refine(text){const rep=[],removed=[],sec={};ORDER.forEach(k=>sec[k]=[]);let cur='header';
+ for(let l of text.replace(/\r/g,'').split('\n')){l=l.replace(/\s+$/,'');if(!l.trim()){sec[cur].push('');continue}
+  const h=heading(l);if(h){cur=h;continue}if(PERSONAL.test(l)){removed.push(l.trim());continue}
+  sec[cur].push(l.replace(/^\s*[•●▪■◦○*·–—]\s*/,'- '))}
+ if(removed.length)rep.push({level:'fixed',msg:'Removed personal details not used on CVs in Ireland/UK/Canada: '+removed.join('; ')});
+ let weak=0,nonum=0,total=0;for(const k of['experience','projects'])for(const l of sec[k])if(l.startsWith('- ')){total++;if(WEAK.test(l.slice(2)))weak++;if(!/\d/.test(l))nonum++}
+ if(weak)rep.push({level:'suggest',msg:`${weak} bullet(s) start with passive phrases like "Responsible for". Start with an action verb (Analysed, Led, Built, Documented).`});
+ if(total&&nonum>total/2)rep.push({level:'suggest',msg:`${nonum} of ${total} bullets have no figure. Add real numbers where you have them (e.g. the 85% sales increase at Rural Farmers Hub).`});
+ if(!sec.summary.some(l=>l.trim()))rep.push({level:'suggest',msg:'No summary found. Add 2-3 lines stating your target identity (e.g. Fintech and Digital Assets Research Analyst) and your strongest evidence.'});
+ if(!sec.experience.some(l=>l.trim()))rep.push({level:'warn',msg:'No Experience section detected. Check headings or paste text directly.'});
+ const body=ORDER.map(k=>sec[k].join('\n')).join('\n');
+ if(/\b(msc|m\.sc|master)\b/i.test(body)&&!/pending|awaiting|withheld|thesis completed/i.test(body))rep.push({level:'warn',msg:'Your Master\'s appears without a status. If the certificate is not yet issued, say so, e.g. "MSc Blockchain Technology and Digital Currencies, University of Nicosia. Coursework and thesis completed; certificate pending." Do not present it as conferred.'});
+ const wc=body.split(/\s+/).filter(Boolean).length;if(wc>900)rep.push({level:'suggest',msg:`About ${wc} words. Aim for 2 pages (roughly 600-850 words) for most roles.`});
+ if(!/[\w.+-]+@[\w-]+\.[\w.]+/.test(body))rep.push({level:'warn',msg:'No email address found in the header.'});
+ if(/\b(I am|I have|my)\b/.test(body))rep.push({level:'suggest',msg:'First-person phrasing found. CVs usually drop "I" and "my" (write "Managed..." not "I managed...").'});
+ const out=[];for(const k of ORDER){const b=sec[k].join('\n').replace(/^\n+|\n+$/g,'').replace(/\n{3,}/g,'\n\n');if(!b.trim())continue;out.push(k==='header'?b:TITLES[k]+'\n'+b)}
+ return{refined:out.join('\n\n').trim(),report:rep}}
+
+/* ============ jobs ============ */
+const SPONSOR=/visa sponsor|sponsorship (is )?(available|provided|offered)|we sponsor|relocation (support|assistance|package)|will sponsor|skilled worker|work permit support/i;
+const NOSPONSOR=/no (visa )?sponsorship|unable to sponsor|cannot sponsor|not (able|offer).{0,20}sponsor|must (already )?have (the )?right to work/i;
+const strip=s=>(s||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+const getJson=async u=>{const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()};
+const SRC={
+ async Arbeitnow(){const d=await getJson('https://www.arbeitnow.com/api/job-board-api');return d.data.map(j=>{const t=strip(j.description);return{uid:'an:'+j.slug,source:'Arbeitnow',title:j.title,company:j.company_name,location:j.location,remote:!!j.remote,sponsor:(j.tags||[]).includes('visa_sponsorship')||SPONSOR.test(t),url:j.url,descr:t.slice(0,6000)}})},
+ async Remotive(){let out=[];for(const c of['finance-legal','business','writing','data','qa']){try{const d=await getJson(`https://remotive.com/api/remote-jobs?category=${c}&limit=60`);
+  out=out.concat(d.jobs.map(j=>{const t=strip(j.description);return{uid:'rm:'+j.id,source:'Remotive',title:j.title,company:j.company_name,location:j.candidate_required_location,remote:true,sponsor:SPONSOR.test(t),url:j.url,descr:t.slice(0,6000)}}))}catch(e){}}
+  if(!out.length)throw new Error('blocked or no data');return out}};
+const latestCv=()=>S.cvs[S.cvs.length-1];
+function scoreJob(j){const p=S.profile,title=j.title.toLowerCase(),desc=j.descr.toLowerCase(),cv=(latestCv()?.refined||'').toLowerCase();
+ if(kw(p.exclude).some(x=>title.includes(x)))return{score:0,matched:[],missing:[]};
+ const ts=kw(p.titles).filter(t=>title.includes(t)||t.split(' ').every(w=>title.includes(w))).length;
+ const sk=kw(p.skills),matched=sk.filter(s=>desc.includes(s)&&(!cv||cv.includes(s))),missing=sk.filter(s=>desc.includes(s)&&cv&&!cv.includes(s));
+ let sc=0.45*Math.min(ts,2)/2+0.45*Math.min(matched.length,6)/6;if(j.sponsor)sc+=0.1;if(p.sponsor_only&&NOSPONSOR.test(j.descr))sc=0;
+ return{score:Math.round(Math.min(sc,1)*1000)/10,matched,missing}}
+function addJob(j){if(S.jobs.some(x=>x.uid===j.uid))return false;Object.assign(j,scoreJob(j));j.id=S.next++;j.status='new';S.jobs.push(j);return true}
+function prepare(j){const cv=latestCv();if(!cv)throw new Error('Add a CV first');let t=cv.refined;const line='Relevant to this role: '+j.matched.join(', ');
+ if(j.matched.length){t=t.includes('SKILLS\n')?t.replace('SKILLS\n','SKILLS\n'+line+'\n'):t+'\n\nSKILLS\n'+line}
+ j.tailored=t;const p=S.profile;
+ j.cover=`Dear Hiring Team at ${j.company||'[Company]'},\n\nI am applying for the ${j.title} role. My background combines a BSc in Banking and Finance (Cum Laude), an FMVA credential, and an MSc in Blockchain Technology and Digital Currencies (coursework and thesis completed; certificate pending), with six years of work in the blockchain and digital assets ecosystem.\n\nThe parts of your description that match my experience are: ${j.matched.length?j.matched.join(', '):'[add 2-3 specifics from the job post]'}. [Add one concrete achievement here, with a number.]\n\nI am based in ${p.location||'Nigeria'} and ${j.remote?'am happy to work remotely':'would need relocation support'}${j.sponsor?'; I understand this role may offer visa sponsorship':''}. I would welcome the chance to discuss how I can contribute.\n\nKind regards,\n${p.name||'[Your name]'}\n${p.email||''}`;
+ if(j.status==='new')j.status='review'}
+
+/* ============ UI ============ */
+const tabs={cvs:'1. CVs',profile:'2. Profile',jobs:'3. Jobs',queue:'4. Approval queue',data:'Backup'};let tab='cvs';
+function nav(){$('#nav').innerHTML=Object.entries(tabs).map(([k,v])=>`<button class="${k==tab?'on':''}" onclick="go('${k}')">${v}</button>`).join('')}
+function go(t){tab=t;nav();({cvs,profile,jobs,queue,data})[t]()}
+function cvs(){$('#main').innerHTML=`<div class="card"><b>Add a CV</b><p class="mut">Upload .docx or .pdf, or paste text. Everything stays in this browser on your phone. The newest CV is used for matching.</p>
+<input type="file" id="f" accept=".docx,.pdf,.txt"><label>Or paste text</label><textarea id="pt" style="min-height:100px"></textarea><p><button class="p" onclick="upl()">Refine CV</button></p></div>`+
+S.cvs.slice().reverse().map(c=>`<div class="card"><div class="row"><b>${esc(c.name)}</b><span class="mut">#${c.id}</span><span style="flex:1"></span><button class="s" onclick="dlCv(${c.id})">Download .docx</button><button class="p" onclick="saveCv(${c.id})">Save edits</button><button class="r" onclick="delCv(${c.id})">Delete</button></div>
+<ul>${c.report.map(r=>`<li class="${r.level}">${esc(r.msg)}</li>`).join('')||'<li>No issues found.</li>'}</ul>
+<label>Refined CV (editable)</label><textarea id="r${c.id}">${esc(c.refined)}</textarea><details><summary class="mut">Original text</summary><textarea readonly>${esc(c.text)}</textarea></details></div>`).join('')}
+async function upl(){const f=$('#f').files[0];let text=$('#pt').value,name='pasted';
+ try{if(f){name=f.name;const buf=await f.arrayBuffer(),n=f.name.toLowerCase();text=n.endsWith('.docx')?await extractDocx(buf):n.endsWith('.pdf')?await extractPdf(buf):new TextDecoder().decode(buf)}
+ if(text.trim().length<80)return say('Could not read enough text. Paste the CV text instead.');
+ const r=refine(text);S.cvs.push({id:S.next++,name,text,refined:r.refined,report:r.report});save();say('CV refined');cvs()}catch(e){say(e.message)}}
+function saveCv(id){S.cvs.find(c=>c.id==id).refined=$('#r'+id).value;save();say('Saved')}
+function delCv(id){if(confirm('Delete this CV?')){S.cvs=S.cvs.filter(c=>c.id!=id);save();cvs()}}
+function dlCv(id){download(makeDocx(S.cvs.find(c=>c.id==id).refined),'cv-'+id+'.docx')}
+function profile(){const p=S.profile,F=(k,l)=>`<label>${l}</label><input id="p_${k}" value="${esc(p[k])}">`;
+ $('#main').innerHTML=`<div class="card">${F('name','Full name')}${F('email','Email')}${F('phone','Phone')}${F('location','Location')}
+<label>Target job titles (comma separated)</label><textarea id="p_titles" style="min-height:70px">${esc(p.titles)}</textarea><label>Skills to match</label><textarea id="p_skills" style="min-height:70px">${esc(p.skills)}</textarea><label>Exclude titles containing</label><textarea id="p_exclude" style="min-height:50px">${esc(p.exclude)}</textarea>
+<label><input type="checkbox" id="p_remote_only" style="width:auto" ${p.remote_only?'checked':''}> Remote roles only</label><label><input type="checkbox" id="p_sponsor_only" style="width:auto" ${p.sponsor_only?'checked':''}> Only roles mentioning visa sponsorship / relocation</label>
+<p><button class="p" onclick="saveP()">Save</button></p></div>`}
+function saveP(){['name','email','phone','location','titles','skills','exclude'].forEach(k=>S.profile[k]=$('#p_'+k).value);S.profile.remote_only=$('#p_remote_only').checked;S.profile.sponsor_only=$('#p_sponsor_only').checked;save();say('Saved')}
+const jcard=(j,mode)=>`<div class="card"><div class="row"><span class="score">${j.score}%</span><div style="flex:1"><b>${esc(j.title)}</b> <span class="mut">${esc(j.company)} · ${esc(j.location)} · ${esc(j.source)}</span></div></div>
+<div>${j.remote?'<span class="tag">Remote</span>':''}${j.sponsor?'<span class="tag ok">Mentions sponsorship/relocation</span>':'<span class="tag no">Sponsorship not mentioned</span>'}${j.matched.map(m=>`<span class="tag ok">${esc(m)}</span>`).join('')}${j.missing.map(m=>`<span class="tag no">gap: ${esc(m)}</span>`).join('')}</div>
+<details><summary class="mut">Description</summary><p>${esc(j.descr.slice(0,1500))}</p></details>
+<p class="row">${j.url?`<a href="${esc(j.url)}" target="_blank" rel="noopener"><button class="s">Open posting</button></a>`:''}${mode=='jobs'?`<button class="p" onclick="prep(${j.id})">Prepare application</button><button class="r" onclick="rej(${j.id})">Dismiss</button>`:''}</p>
+${mode=='queue'?`<label>Tailored CV</label><textarea id="t${j.id}">${esc(j.tailored)}</textarea><label>Cover letter (complete the [brackets])</label><textarea id="c${j.id}">${esc(j.cover)}</textarea>
+<p class="row"><button class="s" onclick="svJ(${j.id})">Save edits</button><button class="s" onclick="dlJ(${j.id})">Download CV .docx</button><button class="s" onclick="cpy(${j.id})">Copy letter</button>
+${j.status=='review'?`<button class="g" onclick="appr(${j.id})">Approve</button><button class="r" onclick="rej(${j.id});go('queue')">Reject</button>`:''}${j.status=='approved'?`<span class="tag ok">Approved</span><button class="g" onclick="applied(${j.id})">I submitted it</button>`:''}${j.status=='applied'?'<span class="tag ok">Applied</span>':''}</p>`:''}</div>`;
+const J=id=>S.jobs.find(j=>j.id==id);
+function jobs(){const l=S.jobs.filter(j=>j.status=='new').sort((a,b)=>b.score-a.score);
+ $('#main').innerHTML=`<div class="card"><div class="row"><button class="p" onclick="refresh()">Fetch new jobs</button><span class="mut">Arbeitnow, Remotive. If a source is blocked by your browser, paste a job below.</span></div></div>
+<div class="card"><b>Add a job manually</b><label>Title</label><input id="m_t"><label>Company</label><input id="m_c"><label>Link</label><input id="m_u"><label>Description (paste)</label><textarea id="m_d" style="min-height:100px"></textarea>
+<label><input type="checkbox" id="m_r" style="width:auto"> Remote</label><p><button class="s" onclick="manual()">Add job</button></p></div>`+(l.map(j=>jcard(j,'jobs')).join('')||'<div class="card mut">No jobs yet.</div>')}
+async function refresh(){say('Fetching…');let added=0,errs=[];for(const k in SRC){try{for(const j of await SRC[k]()){if(S.profile.remote_only&&!j.remote)continue;if(S.profile.sponsor_only&&!j.sponsor)continue;
+ const t={...j};Object.assign(t,scoreJob(t));if(t.score<25)continue;if(addJob(j))added++}}catch(e){errs.push(k+': '+e.message)}}save();say(`Added ${added}. ${errs.join(' | ')}`);jobs()}
+function manual(){const t=$('#m_t').value.trim();if(!t)return say('Enter a title');const d=$('#m_d').value;
+ addJob({uid:'m:'+Date.now(),source:'Manual',title:t,company:$('#m_c').value,location:'',remote:$('#m_r').checked,sponsor:SPONSOR.test(d),url:$('#m_u').value,descr:d});save();jobs()}
+function prep(id){try{prepare(J(id));save();say('Ready in Approval queue');go('queue')}catch(e){say(e.message)}}
+function rej(id){J(id).status='rejected';save();if(tab=='jobs')jobs()}
+function svJ(id){const j=J(id);j.tailored=$('#t'+id).value;j.cover=$('#c'+id).value;save();say('Saved')}
+function appr(id){svJ(id);J(id).status='approved';save();say('Approved. Open the posting and submit.');queue()}
+function applied(id){J(id).status='applied';save();queue()}
+function dlJ(id){download(makeDocx(J(id).tailored),'cv-'+(J(id).company||'job')+'.docx')}
+function cpy(id){navigator.clipboard.writeText($('#c'+id).value).then(()=>say('Copied'))}
+function queue(){const l=S.jobs.filter(j=>['review','approved','applied'].includes(j.status));
+ $('#main').innerHTML=`<div class="card mut">Nothing is marked approved until you tap Approve. After approving, open the posting and submit with the downloaded CV and the letter.</div>`+(l.map(j=>jcard(j,'queue')).join('')||'<div class="card mut">Queue is empty.</div>')}
+function data(){$('#main').innerHTML=`<div class="card"><b>Backup</b><p class="mut">Your data lives only in this browser. Clearing site data deletes it, so export a backup now and then.</p>
+<p class="row"><button class="p" onclick="exp()">Export backup</button><input type="file" id="imp" accept=".json" onchange="imp()"></p></div>`}
+function exp(){download(new Blob([JSON.stringify(S)],{type:'application/json'}),'jobpilot-backup.json')}
+async function imp(){try{const d=JSON.parse(await $('#imp').files[0].text());Object.assign(S,d);save();say('Restored');go('cvs')}catch(e){say('Invalid backup')}}
+go('cvs');
+</script></body></html>
