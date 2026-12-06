@@ -47,7 +47,7 @@ a{color:var(--acc)}details summary{cursor:pointer;color:var(--mut);font-size:13p
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 /* ================= storage ================= */
-const DEF={name:'',email:'',phone:'',location:'Nigeria',country:'Nigeria',boards:'',extra:'',remote_only:true,sponsor_only:false,gkey:'',gmodel:'gemini-flash-latest'};
+const DEF={name:'',email:'',phone:'',location:'Nigeria',country:'Nigeria',realistic:true,boards:'',extra:'',remote_only:true,sponsor_only:false,gkey:'',gmodel:'gemini-flash-latest'};
 const S=(()=>{try{return JSON.parse(localStorage.getItem('jobpilot2')||localStorage.getItem('jobpilot')||'null')}catch(e){return null}})()||{};
 S.profile=Object.assign({},DEF,S.profile||{});S.cvs=S.cvs||[];S.jobs=S.jobs||[];S.next=S.next||1;S.chat=S.chat||[];
 const save=()=>localStorage.setItem('jobpilot2',JSON.stringify(S));
@@ -154,6 +154,9 @@ function adviceList(a){const out=[],t=cvCorpus(),top=a.roles[0];
  for(const c of S.cvs)for(const r of c.report||[])if(r.level!=='fixed'&&out.length<7&&!out.some(o=>o.x===r.msg))out.push({ic:r.level==='warn'?'⚠️':'💡',t:r.level==='warn'?'Fix this before applying':'CV tip',x:r.msg});
  if(!/\b(published|report|analysis|brief|whitepaper|paper)\b/i.test(t))out.push({ic:'📄',t:'Add research proof',x:'Rework your MSc thesis into a 6-10 page brief and add 2 short analyses (e.g. stablecoins, DeFi yields). Link them in your CV. Employers hire analysts on evidence, not titles.'});
  out.push({ic:'🌍',t:'Be realistic about sponsorship',x:'Many roles mentioning sponsorship still need a senior profile or a salary above the visa threshold (UK Skilled Worker about £41,700, Ireland Critical Skills about €40,904, as of 2026; check gov.uk and enterprise.gov.ie). Use remote roles to build experience and references while you apply to sponsors.'});
+ out.push({ic:'🇳🇬',t:'Getting hired and paid from Nigeria',x:'Prefer ads that say Worldwide, Africa, EMEA or a GMT/UTC+0 to +1 time zone. Nigeria (WAT, UTC+1) overlaps well with European hours. Ask early how you will be paid (bank transfer, Payoneer, Wise or stablecoins) and whether the employer uses an employer-of-record service, since some companies cannot pay Nigerian contractors.'})
+ out.push({ic:'🛡',t:'Protect yourself from job scams',x:'Real employers never charge application, training or equipment fees, send cheques, or interview only on WhatsApp or Telegram. Check the company on its own website and LinkedIn, and contact recruiters only through official email domains.'})
+ out.push({ic:'📑',t:'Prepare your documents now',x:'Get a degree-completion letter and transcript from your university, a passport valid for 2+ years, and an international passport photo. For UK, Ireland and Canada, check whether your degree needs recognition (Ecctis for the UK, WES or similar for Canada) on the official sites.'})
  out.push({ic:'💸',t:'Earn while you build',x:'Freelance bounties (for example Superteam Earn) and remote documentation or QA contracts give income and portfolio pieces at one hour a day.'});
  return out}
 const SENIOR=/\b(senior|sr\.?|lead|head|director|principal|vp|chief|staff|manager)\b/i;
@@ -164,15 +167,26 @@ function scoreJob(j,a){a=a||analysis();const title=j.title.toLowerCase(),jt=skil
  const matched=jt.filter(s=>a.have.includes(s)),missing=jt.filter(s=>!a.have.includes(s));
  const cov=jt.length?matched.length/Math.max(3,Math.min(jt.length,8)):0;
  let sc=0.45*Math.min(tm,1)+0.45*Math.min(cov,1)+(j.sponsor?0.1:0);
- if(SENIOR.test(j.title))sc*=0.6;if(eligibility(j).ok===false)sc*=0.6;
+ if(SENIOR.test(j.title))sc*=0.6;if(eligibility(j).ok===false)sc*=0.5;if(TARGET.test(j.location||''))sc=Math.min(1,sc+0.04);if(eligibility(j).nig&&j.sponsor)sc=Math.min(1,sc+0.05);if(scamFlags(j).length)sc*=0.3;
  const ex=(S.profile.extra||'').toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);if(ex.some(x=>title.includes(x)||j.descr.toLowerCase().includes(x)))sc=Math.min(1,sc+0.08);
- const why=[];if(tm>=0.6)why.push('Title fits '+(bestRole||'your target roles'));if(matched.length)why.push(matched.length+' of your skills appear in the ad');if(j.sponsor)why.push('mentions sponsorship/relocation');if(eligibility(j).ok===false)why.push('location restriction');if(SENIOR.test(j.title))why.push('senior title: likely above your current level');
+ const why=[];if(tm>=0.6)why.push('Title fits '+(bestRole||'your target roles'));if(matched.length)why.push(matched.length+' of your skills appear in the ad');if(j.sponsor)why.push('mentions sponsorship/relocation');if(eligibility(j).ok===false)why.push('likely not open to Nigerians');if(eligibility(j).nig)why.push('open to Nigeria/worldwide');if(scamFlags(j).length)why.push('scam warning signs');if(SENIOR.test(j.title))why.push('senior title: likely above your current level');
  return{score:Math.round(Math.min(sc,1)*100),matched:matched.slice(0,8),missing:missing.slice(0,6),why}}
 const AFRICA=/nigeria|africa|worldwide|anywhere|global|emea|any location|international|remote$/i;
 const REGION=/\b(usa|u\.s\.|us only|united states|canada|uk|united kingdom|england|europe|eu|germany|france|spain|ireland|netherlands|australia|india|brazil|latam|latin america|apac|asia|north america|singapore|poland|portugal)\b/i;
-function eligibility(j){const loc=(j.location||'').trim(),c=(S.profile.country||'Nigeria').toLowerCase();if(!loc)return{ok:null,msg:'Location not stated: check the ad'};
- if(loc.toLowerCase().includes(c)||AFRICA.test(loc))return{ok:true,msg:'Open to your location'};
- if(REGION.test(loc))return{ok:false,msg:'Restricted to '+loc+': may not accept applicants from '+S.profile.country};return{ok:null,msg:'Check location: '+loc}}
+const AUTH=/(must|need to|required to|have to)\s+(be\s+)?(legally\s+)?(authori[sz]ed|eligible|entitled)\s+to\s+work\s+in\s+(the\s+)?(us|u\.s\.|usa|united states|uk|united kingdom|canada|eu|european union|ireland)|right to work in (the )?(uk|united kingdom|ireland|eu|canada|us)|us citizens?( only| required)|green card|security clearance|must (currently )?(reside|be located|be based|live) in (the )?(us|u\.s\.|united states|uk|canada|eu|europe)/i;
+const NIGOK=/nigeria|africa|emea|worldwide|anywhere|any country|global|utc ?[+-]?[01]\b|gmt ?[+-]?[01]\b/i;
+const TARGET=/ireland|dublin|united kingdom|\buk\b|london|england|scotland|canada|toronto|vancouver/i;
+function eligibility(j){const loc=(j.location||'').trim(),c=(S.profile.country||'Nigeria').toLowerCase(),d=(j.descr||'');
+ if(AUTH.test(d)&&!j.sponsor)return{ok:false,msg:'Needs existing work authorisation in another country'};
+ if(!loc)return{ok:null,msg:'Location not stated: check the ad'};
+ if(loc.toLowerCase().includes(c)||NIGOK.test(loc))return{ok:true,nig:true,msg:'Open to '+(S.profile.country||'Nigeria')+' / worldwide'};
+ if(/^remote$/i.test(loc))return{ok:null,msg:'Remote, region not stated: check the ad'};
+ if(!j.remote&&REGION.test(loc))return j.sponsor?{ok:null,msg:'On-site in '+loc+'; sponsorship mentioned, confirm details'}:{ok:false,msg:'On-site in '+loc+' with no sponsorship mentioned'};
+ if(REGION.test(loc))return{ok:false,msg:'Restricted to '+loc+': likely not open to applicants from '+S.profile.country};return{ok:null,msg:'Check location: '+loc}}
+const SCAM=[[/(registration|application|processing|training|equipment|admin|security) (fee|deposit)|pay (a |the )?(fee|deposit)|send (us )?money|buy (your own )?(equipment|laptop)|gift ?cards?|cheque|check will be (sent|mailed)|wire transfer|western union|bitcoin payment to start/i,'Asks for money or payment'],
+ [/whatsapp|telegram/i,'Recruiter contact only via WhatsApp/Telegram'],[/\b[\w.-]+@(gmail|yahoo|outlook|hotmail)\.com\b/i,'Uses a free email address'],
+ [/no experience (needed|required).{0,60}(\$|£|€)\s?\d{3,}|earn \$?\d{3,} (per|a) (day|hour)|guaranteed (income|job|visa)|visa guaranteed|100% (job|visa)/i,'Unrealistic pay or guarantees']];
+const scamFlags=j=>SCAM.filter(([r])=>r.test((j.title||'')+' '+(j.descr||''))).map(x=>x[1]);
 const bestCv=j=>{let b=null,bs=-1;const js=skillsIn(j.title+' '+j.descr);for(const c of S.cvs){const s=skillsIn(c.refined).filter(k=>js.includes(k)).length;if(s>bs){bs=s;b=c}}return b};
 
 /* ================= job sources ================= */
@@ -203,19 +217,19 @@ async function fetchBoards(a,log){const list=boardList(),all=[],ok=new Set();
  log(`Company career boards: ${ok.size} of ${list.length} reachable, ${all.length} live postings`);return{jobs:all,ok}}
 async function runAgent(logEl){const a=analysis();const log=m=>{if(logEl){logEl.innerHTML+=`<div>${esc(m)}</div>`;logEl.scrollTop=1e9}};
  if(!a){say('Add a CV first so the agent knows what to look for');return}
- const queries=[...new Set(a.top.flatMap(r=>r.queries))];log('Read your CVs: '+a.have.length+' skills detected');log('Best-fit roles: '+a.top.map(r=>r.name).join(' | '));log('Searching for: '+queries.slice(0,6).join(', '));
- const ctx={queries};let added=0,seen=0;
+ const queries=[...new Set([...a.top.flatMap(r=>r.queries),a.top[0].queries[0]+' visa sponsorship',a.top[0].queries[0]+' relocation',a.top[0].queries[0]+' africa'])];log('Read your CVs: '+a.have.length+' skills detected');log('Best-fit roles: '+a.top.map(r=>r.name).join(' | '));log('Searching for: '+queries.slice(0,6).join(', '));
+ const ctx={queries};let added=0,seen=0,skipped=0;
  const fresh=Date.now(),sources=[...Object.keys(SRC),'__boards'];const liveIds=new Set();let boardsOk=new Set();
- for(const k of sources){try{let list;if(k==='__boards'){const r=await fetchBoards(a,log);list=r.jobs;boardsOk=r.ok}else list=await SRC[k](ctx,log);list.forEach(j=>liveIds.add(j.uid));for(const j of list){seen++;if(j.posted&&fresh-j.posted>MAXAGE)continue;if(S.profile.remote_only&&!j.remote)continue;if(S.profile.sponsor_only&&!j.sponsor)continue;if(NOSPONSOR.test(j.descr)&&S.profile.sponsor_only)continue;
+ for(const k of sources){try{let list;if(k==='__boards'){const r=await fetchBoards(a,log);list=r.jobs;boardsOk=r.ok}else list=await SRC[k](ctx,log);list.forEach(j=>liveIds.add(j.uid));for(const j of list){seen++;if(j.posted&&fresh-j.posted>MAXAGE)continue;if(S.profile.remote_only&&!j.remote)continue;if(S.profile.sponsor_only&&!j.sponsor)continue;if(S.profile.realistic&&(eligibility(j).ok===false||scamFlags(j).length)){skipped++;continue}if(NOSPONSOR.test(j.descr)&&S.profile.sponsor_only)continue;
    if(S.jobs.some(x=>x.uid===j.uid))continue;const s=scoreJob(j,a);if(s.score<35)continue;Object.assign(j,s,{id:S.next++,status:'new',found:Date.now()});S.jobs.push(j);added++}}catch(e){log(`${k} unavailable from your browser (${e.message})`)}}
  let closed=0;for(const j of S.jobs)if(j.board&&boardsOk.has(j.board)&&!liveIds.has(j.uid)&&['new','review','approved'].includes(j.status)){j.status='closed';closed++}
  for(const j of S.jobs)if(j.status==='new'&&j.posted&&fresh-j.posted>MAXAGE){j.status='closed';closed++}
- save();if(closed)log(`Removed ${closed} postings that are closed or too old`);log(`Done. Reviewed ${seen} listings, kept ${added} strong matches.`);return added}
+ save();if(closed)log(`Removed ${closed} postings that are closed or too old`);log(`Done. Reviewed ${seen} listings, kept ${added} strong matches.${skipped?' Skipped '+skipped+' that look closed to Nigerian applicants or show scam signs.':''}`);return added}
 const enc=encodeURIComponent;
 function searchLinks(a){const q=a?a.top[0].queries[0]:'research analyst';return[
  ['LinkedIn (remote)',`https://www.linkedin.com/jobs/search/?keywords=${enc(q)}&f_WT=2`],['LinkedIn (visa sponsorship)',`https://www.linkedin.com/jobs/search/?keywords=${enc(q+' visa sponsorship')}`],
  ['Indeed Ireland',`https://ie.indeed.com/jobs?q=${enc(q+' visa sponsorship')}`],['Indeed UK',`https://uk.indeed.com/jobs?q=${enc(q+' visa sponsorship')}`],
- ['Google Jobs',`https://www.google.com/search?q=${enc(q+' remote jobs')}&ibp=htl;jobs`],['Web3.career',`https://web3.career/?q=${enc(q)}`],['Superteam Earn (bounties)','https://earn.superteam.fun/'],
+ ['Google Jobs',`https://www.google.com/search?q=${enc(q+' remote jobs')}&ibp=htl;jobs`],['Web3.career',`https://web3.career/?q=${enc(q)}`],['Superteam Earn (bounties)','https://earn.superteam.fun/'],['Relocate.me (visa-sponsored)','https://relocate.me/search'],['CryptoJobsList','https://cryptojobslist.com/'],['We Work Remotely','https://weworkremotely.com/'],['Working Nomads','https://www.workingnomads.com/jobs'],['Wellfound','https://wellfound.com/jobs'],['Jobgether','https://jobgether.com/'],['Remote jobs open to Africa',`https://www.google.com/search?q=${enc(q+' remote Africa OR Nigeria OR worldwide')}&ibp=htl;jobs`],
  ['UK licensed sponsors list','https://www.gov.uk/government/publications/register-of-licensed-sponsors-workers'],['Ireland employment permits','https://enterprise.gov.ie/en/what-we-do/workplace-and-skills/employment-permits/']]}
 
 /* ================= tailoring ================= */
@@ -232,9 +246,9 @@ async function askAI(prompt){const k=S.profile.gkey;if(!k)throw new Error('Add a
 const AI_RULES='You are a careful career advisor for a Nigerian finance/blockchain professional seeking remote roles and visa-sponsored jobs in Ireland, UK and Canada. Never invent experience, qualifications or visa facts; say when something must be checked on official government sites. Be concise and practical.';
 
 /* ================= UI ================= */
-const TABS={home:['🏠','Home'],cvs:['📄','CVs'],jobs:['🔎','Jobs'],queue:['✅','Queue'],advisor:['💬','Advisor']};let tab='home';
+const TABS={home:['🏠','Home'],cvs:['📄','CVs'],jobs:['🔎','Jobs'],queue:['✅','Queue'],advisor:['💬','Advisor'],hub:['🇳🇬','Nigeria']};let tab='home';
 function nav(){const q=S.jobs.filter(j=>j.status==='review').length;$('#nav').innerHTML=Object.entries(TABS).map(([k,[i,l]])=>`<button class="${k==tab?'on':''}" onclick="go('${k}')"><span>${i}</span>${l}${k=='queue'&&q?`<em>${q}</em>`:''}</button>`).join('')}
-function go(t){tab=t;nav();window.scrollTo(0,0);({home,cvs,jobs,queue,advisor,settings})[t]()}
+function go(t){tab=t;nav();window.scrollTo(0,0);({home,cvs,jobs,queue,advisor,hub,settings})[t]()}
 const ago=t=>{const d=Math.floor((Date.now()-t)/864e5);return d<1?'Posted today':d==1?'Posted yesterday':'Posted '+d+' days ago'};
 const J=id=>S.jobs.find(j=>j.id==id);
 const ring=v=>`<div class="ring" style="--v:${v}"><b>${v}</b></div>`;
@@ -264,11 +278,11 @@ function saveCv(id){S.cvs.find(c=>c.id==id).refined=$('#r'+id).value;save();say(
 function delCv(id){if(confirm('Delete this CV?')){S.cvs=S.cvs.filter(c=>c.id!=id);save();cvs()}}
 function dlCv(id){download(makeDocx(S.cvs.find(c=>c.id==id).refined),'cv-'+id+'.docx')}
 const jcard=(j,mode)=>`<div class="card"><div class="row" style="align-items:flex-start">${ring(j.score)}<div class="sp"><b>${esc(j.title)}</b><div class="mut">${esc(j.company)} · ${esc(j.location||'')} · ${esc(j.source)}</div></div></div>
-<div style="margin-top:8px"><span class="chip gr">${j.posted?'🕒 '+ago(j.posted):'🕒 date not given'}</span>${j.status=='closed'?'<span class="chip no">Posting closed</span>':''}${j.remote?'<span class="chip gr">Remote</span>':''}${(()=>{const e=eligibility(j);return `<span class="chip ${e.ok===true?'ok':e.ok===false?'no':'gr'}">📍 ${esc(e.msg)}</span>`})()}${j.sponsor?'<span class="chip ok">Sponsorship / relocation mentioned</span>':'<span class="chip no">Sponsorship not mentioned</span>'}</div>
+<div style="margin-top:8px"><span class="chip gr">${j.posted?'🕒 '+ago(j.posted):'🕒 date not given'}</span>${j.status=='closed'?'<span class="chip no">Posting closed</span>':''}${eligibility(j).nig?'<span class="chip ok">🇳🇬 Open to Nigerians</span>':''}${TARGET.test(j.location||'')?'<span class="chip">🎯 Target country</span>':''}${scamFlags(j).map(f=>`<span class="chip no">⚠️ ${esc(f)}</span>`).join('')}${j.remote?'<span class="chip gr">Remote</span>':''}${(()=>{const e=eligibility(j);return `<span class="chip ${e.ok===true?'ok':e.ok===false?'no':'gr'}">📍 ${esc(e.msg)}</span>`})()}${j.sponsor?'<span class="chip ok">Sponsorship / relocation mentioned</span>':'<span class="chip no">Sponsorship not mentioned</span>'}</div>
 ${j.why&&j.why.length?`<div class="mut" style="margin:6px 0">Why: ${esc(j.why.join(' · '))}</div>`:''}
 <div>${(j.matched||[]).map(m=>`<span class="chip ok">${esc(m)}</span>`).join('')}${(j.missing||[]).map(m=>`<span class="chip no">gap: ${esc(m)}</span>`).join('')}</div>
 <details><summary>Description</summary><p>${esc((j.descr||'').slice(0,1500))}</p></details>
-<div class="row" style="margin-top:8px">${j.url?`<a href="${esc(j.url)}" target="_blank" rel="noopener"><button>Open posting</button></a>`:''}${mode=='jobs'?`<button class="p" onclick="prep(${j.id})">Prepare application</button><button class="r" onclick="rej(${j.id})">Dismiss</button>`:''}</div>
+${j.sponsor&&/\buk\b|united kingdom|london|england|scotland/i.test(j.location||'')?'<div class="mut">Verify the employer is a licensed sponsor on the <a href="https://www.gov.uk/government/publications/register-of-licensed-sponsors-workers" target="_blank" rel="noopener">UK sponsor register</a>.</div>':''}<div class="row" style="margin-top:8px">${j.url?`<a href="${esc(j.url)}" target="_blank" rel="noopener"><button>Open posting</button></a>`:''}${mode=='jobs'?`<button class="p" onclick="prep(${j.id})">Prepare application</button><button class="r" onclick="rej(${j.id})">Dismiss</button>`:''}</div>
 ${mode=='queue'?`<p class="mut">CV used: ${esc(j.cvName||'')}</p><label>Tailored CV</label><textarea id="t${j.id}">${esc(j.tailored)}</textarea><label>Cover letter (complete the [brackets])</label><textarea id="c${j.id}">${esc(j.cover)}</textarea>
 <div class="row" style="margin-top:8px"><button onclick="svJ(${j.id})">Save</button><button onclick="dlJ(${j.id})">⬇ CV</button><button onclick="cpy(${j.id})">Copy letter</button>${S.profile.gkey?`<button onclick="polish(${j.id})">✨ Improve letter</button>`:''}
 ${j.status=='review'?`<button class="g" onclick="appr(${j.id})">Approve</button><button class="r" onclick="rej(${j.id});queue()">Reject</button>`:''}${j.status=='approved'?`<span class="chip ok">Approved</span><button class="g" onclick="applied(${j.id})">I submitted it</button>`:''}${j.status=='applied'?'<span class="chip ok">Applied</span>':''}</div>`:''}</div>`;
@@ -297,9 +311,25 @@ function advisor(){const a=analysis();$('#main').innerHTML=`<div class="card"><h
  <div class="row">${['What should I improve first?','How do I get a visa-sponsored job from Nigeria?','Write a CV summary for me'].map(x=>`<button onclick="$('#q').value='${x}'">${x}</button>`).join('')}</div></div>`}
 async function ask(){const q=$('#q').value.trim();if(!q)return;const a=analysis();S.chat.push({r:'u',t:q});save();advisor();say('Thinking…');
  try{const r=await askAI(`${AI_RULES}\n\nCANDIDATE SKILLS DETECTED: ${a?a.have.join(', '):'none'}\nBEST-FIT ROLES: ${a?a.top.map(r=>r.name).join('; '):''}\nCVS:\n${cvCorpus().slice(0,7000)}\n\nQUESTION: ${q}`);S.chat.push({r:'a',t:r})}catch(e){S.chat.push({r:'a',t:'Could not answer: '+e.message})}save();advisor()}
+function hub(){const L=(n,u,d)=>`<div class="adv"><div><a href="${u}" target="_blank" rel="noopener"><b>${n}</b></a><div class="mut">${d}</div></div></div>`;
+ $('#main').innerHTML=`<div class="card hero"><h2>🇳🇬 Nigeria hub</h2><p class="mut">Official sources and routes for Nigerian applicants. Rules change often, so confirm every figure on the official site before you act.</p></div>
+ <div class="card"><h3>Visa and sponsorship (official)</h3>
+ ${L('UK: Skilled Worker visa','https://www.gov.uk/skilled-worker-visa','Needs a licensed sponsor, a degree-level job and a minimum salary. Check the sponsor list below.')}
+ ${L('UK: register of licensed sponsors','https://www.gov.uk/government/publications/register-of-licensed-sponsors-workers','Only employers on this list can sponsor you.')}
+ ${L('Ireland: employment permits','https://enterprise.gov.ie/en/what-we-do/workplace-and-skills/employment-permits/','Critical Skills Employment Permit and General Employment Permit.')}
+ ${L('Canada: work in Canada','https://www.canada.ca/en/immigration-refugees-citizenship/services/work-canada.html','Express Entry, employer-specific permits and the Global Talent Stream.')}
+ ${L('Canada: Express Entry','https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry.html','Points-based. Use the official calculator before relying on it.')}</div>
+ <div class="card"><h3>Funded study and research routes</h3>
+ ${L('Chevening (UK)','https://www.chevening.org/','Fully funded UK master\'s for future leaders. Nigeria is eligible.')}
+ ${L('Commonwealth Scholarships (UK)','https://cscuk.fcdo.gov.uk/','Master\'s and PhD funding for Commonwealth countries including Nigeria.')}
+ ${L('Government of Ireland Scholarships','https://hea.ie/policy/international-education/government-of-ireland-international-education-scholarship/','Funded study in Ireland. Check current eligibility.')}
+ ${L('Mastercard Foundation Scholars','https://mastercardfdn.org/all/scholars/','Funding for African students at partner universities.')}</div>
+ <div class="card"><h3>Remote work boards that suit Africa</h3>
+ ${searchLinks(analysis()).filter(x=>/Africa|Superteam|Relocate|Crypto|Remotely|Nomads|Wellfound|Jobgether/.test(x[0])).map(([n,u])=>L(n,u,'Open in a new tab')).join('')}</div>
+ <div class="card"><h3>Scam checklist</h3><ul><li>Never pay for a job, training, equipment or a visa guarantee.</li><li>Do not cash cheques or forward money for an employer.</li><li>Verify the company website, a work email domain and a real person on LinkedIn.</li><li>Be wary of interviews held only on WhatsApp or Telegram.</li><li>Only official government sites can confirm visa rules.</li></ul></div>`}
 function settings(){const p=S.profile,F=(k,l,t)=>`<label>${l}</label><input id="p_${k}" value="${esc(p[k])}" ${t||''}>`;
  $('#main').innerHTML=`<div class="card"><h2>Settings</h2>${F('name','Full name')}${F('email','Email')}${F('phone','Phone')}<label>Where you are based</label><div class="row"><input id="p_location" class="sp" value="${esc(p.location)}"><button onclick="locate()">📍 Use my location</button></div><div class="mut" id="locmsg">Country used for eligibility checks: ${esc(p.country)}</div>${F('extra','Extra keywords to favour (comma separated)')}<label>Company career pages to watch (one per line)</label><textarea id="p_boards" style="min-height:80px" placeholder="https://boards.greenhouse.io/coinbase&#10;https://jobs.lever.co/company&#10;https://jobs.ashbyhq.com/company">${esc(p.boards)}</textarea><p class="mut">Paste any company career link that uses Greenhouse, Lever or Ashby. The agent reads its live openings directly.</p>
- <label><input type="checkbox" id="p_remote_only" style="width:auto" ${p.remote_only?'checked':''}> Remote roles only</label><label><input type="checkbox" id="p_sponsor_only" style="width:auto" ${p.sponsor_only?'checked':''}> Only roles mentioning sponsorship / relocation</label>
+ <label><input type="checkbox" id="p_remote_only" style="width:auto" ${p.remote_only?'checked':''}> Remote roles only</label><label><input type="checkbox" id="p_sponsor_only" style="width:auto" ${p.sponsor_only?'checked':''}> Only roles mentioning sponsorship / relocation</label><label><input type="checkbox" id="p_realistic" style="width:auto" ${p.realistic?'checked':''}> Hide jobs that look closed to Nigerian applicants or show scam signs</label>
  <label>Free Gemini API key (optional, for the AI advisor)</label><input id="p_gkey" type="password" value="${esc(p.gkey)}" placeholder="From aistudio.google.com/apikey"><p class="mut">The key is saved only in this browser and sent only to Google when you ask the advisor.</p>${F('gmodel','AI model name')}
  <p><button class="p big" onclick="saveP()">Save settings</button></p></div>
  <div class="card"><h3>Backup</h3><p class="mut">Your data lives only in this browser. Export a backup now and then.</p><div class="row"><button onclick="exp()">Export backup</button><input type="file" id="imp" accept=".json" onchange="imp()"></div></div>`}
@@ -308,7 +338,7 @@ function locate(){const m=$('#locmsg');if(!navigator.geolocation){m.textContent=
   const city=d.city||d.locality||'',country=d.countryName||'';S.profile.country=country.replace(/ \(the\)/,'')||S.profile.country;S.profile.location=[city,d.principalSubdivision,country].filter(Boolean).join(', ');save();
   $('#p_location').value=S.profile.location;m.textContent='Detected: '+S.profile.location+'. Eligibility checks now use '+S.profile.country+'.'}catch(e){m.textContent='Got coordinates but could not look up the place name. Type it in manually.'}},
  err=>{m.textContent='Location was blocked or unavailable ('+err.message+'). Type your location instead.'},{timeout:15000})}
-function saveP(){['name','email','phone','location','extra','boards','gkey','gmodel'].forEach(k=>S.profile[k]=$('#p_'+k).value.trim());if(!S.profile.country)S.profile.country='Nigeria';S.profile.remote_only=$('#p_remote_only').checked;S.profile.sponsor_only=$('#p_sponsor_only').checked;save();say('Saved')}
+function saveP(){['name','email','phone','location','extra','boards','gkey','gmodel'].forEach(k=>S.profile[k]=$('#p_'+k).value.trim());if(!S.profile.country)S.profile.country='Nigeria';S.profile.remote_only=$('#p_remote_only').checked;S.profile.sponsor_only=$('#p_sponsor_only').checked;S.profile.realistic=$('#p_realistic').checked;save();say('Saved')}
 function exp(){download(new Blob([JSON.stringify(S)],{type:'application/json'}),'jobpilot-backup.json')}
 async function imp(){try{const d=JSON.parse(await $('#imp').files[0].text());Object.assign(S,d);save();say('Restored');go('home')}catch(e){say('Invalid backup')}}
 if(S.jobs.length){const a=analysis();if(a)S.jobs.forEach(j=>{if(j.status=='new'&&j.matched===undefined)Object.assign(j,scoreJob(j,a))})}
