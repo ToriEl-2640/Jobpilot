@@ -254,16 +254,25 @@ const J=id=>S.jobs.find(j=>j.id==id);
 const ring=v=>`<div class="ring" style="--v:${v}"><b>${v}</b></div>`;
 function home(){const a=analysis();let h='';
  h+=`<div class="card hero"><h2>${a?'Welcome back':'Let\'s get started'}</h2><p class="mut">${a?`I've read ${S.cvs.length} CV${S.cvs.length>1?'s':''} and found ${a.have.length} skills. I look for jobs that match them, show you each one, and only prepare an application after you approve.`:'Upload your CVs (docx or PDF). I will clean them to international standards, work out your best-fit roles, and find matching jobs.'}</p>
- <button class="p big" onclick="${a?'agentRun()':"go('cvs')"}" id="agentBtn">${a?'🚀 Find jobs that match my CV':'📄 Add my CV'}</button><div class="log" id="log" style="display:none"></div></div>`;
+ ${a?`<p class="mut" id="upd">${updText()}</p>`:''}<button class="p big" onclick="${a?'agentRun()':"go('cvs')"}" id="agentBtn">${a?'🚀 Find jobs that match my CV':'📄 Add my CV'}</button><div class="log" id="log" style="display:none"></div></div>`;
  if(a){h+=`<div class="card"><h2>Your best-fit roles</h2><p class="mut">Ranked from the skills found in your CVs.</p>`+a.top.map(r=>`<div style="margin:12px 0"><div class="row"><b>${esc(r.name)}</b><span class="sp"></span><b>${r.fit}%</b></div><div class="bar"><i style="width:${r.fit}%"></i></div>
   <div>${r.hit.map(s=>`<span class="chip ok">${esc(s)}</span>`).join('')}${r.miss.slice(0,3).map(s=>`<span class="chip no">add: ${esc(s)}</span>`).join('')}</div></div>`).join('')+`</div>
  <div class="card"><h2>Your skills</h2>${a.have.map(s=>`<span class="chip">${esc(s)}</span>`).join('')||'<span class="mut">None detected yet.</span>'}</div>
  <div class="card"><h2>Advice for you</h2>${adviceList(a).map(x=>`<div class="adv"><div class="ic">${x.ic}</div><div><b>${esc(x.t)}</b><div class="mut" style="font-size:14px">${esc(x.x)}</div></div></div>`).join('')}</div>`;
-  const top=S.jobs.filter(j=>j.status==='new').sort((x,y)=>y.score-x.score).slice(0,3);
-  if(top.length)h+=`<h3 style="margin:16px 4px 8px">Top matches</h3>`+top.map(j=>jcard(j,'jobs')).join('')}
+  const latest=S.jobs.filter(j=>j.status==='new'&&j.score>=40).sort((x,y)=>(y.posted||y.found||0)-(x.posted||x.found||0)).slice(0,10);
+  h+=`<h3 style="margin:16px 4px 8px">Latest openings for you</h3>`+(latest.map(j=>jcard(j,'jobs')).join('')||'<div class="card mut">No openings yet. The agent is checking now, or tap the button above.</div>')}
  $('#main').innerHTML=h}
-async function agentRun(){const b=$('#agentBtn'),l=$('#log');b.disabled=true;b.textContent='Agent working…';l.style.display='block';l.innerHTML='';
- const n=await runAgent(l);b.disabled=false;b.textContent='🚀 Find jobs that match my CV';if(n){say(`Found ${n} matches`);setTimeout(()=>go('jobs'),900)}else say('No new matches. Try the search links under Jobs.');nav()}
+let running=false;
+const updText=()=>{const m=Math.round((Date.now()-(S.lastRun||0))/60000);return running?'⏳ Checking for the latest openings…':S.lastRun?'✅ Updated '+(m<1?'just now':m+' min ago')+'. Refreshes automatically.':'Not checked yet.'};
+async function agentRun(){if(running)return say('Already checking for openings');const b=$('#agentBtn'),l=$('#log');running=true;b.disabled=true;b.textContent='Agent working…';l.style.display='block';l.innerHTML='';
+ let n=0;try{n=await runAgent(l)}finally{running=false;S.lastRun=Date.now();save()}
+ b.disabled=false;b.textContent='🚀 Find jobs that match my CV';if(n){say(`Found ${n} new matches`);setTimeout(()=>go('home'),900)}else say('No new matches this time.');nav()}
+async function autoRefresh(force){if(running||!analysis())return;if(!force&&Date.now()-(S.lastRun||0)<30*60e3)return;
+ running=true;const u=$('#upd');if(u)u.textContent=updText();let n=0;
+ try{n=await runAgent(null)}catch(e){}finally{running=false;S.lastRun=Date.now();save()}
+ nav();if(tab==='home'){home();if(n)say(`${n} new opening${n>1?'s':''} found`)}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoRefresh(false)});
+setInterval(()=>autoRefresh(false),10*60e3);
 function cvs(){$('#main').innerHTML=`<div class="card"><h2>Add a CV</h2><p class="mut">Upload .docx or .pdf, or paste text. Add as many versions as you like; the agent reads them all. Data stays on this phone.</p>
  <input type="file" id="f" accept=".docx,.pdf,.txt" multiple><label>Or paste text</label><textarea id="pt" style="min-height:90px"></textarea><p><button class="p big" onclick="upl()">Refine to international standard</button></p></div>`+
  S.cvs.slice().reverse().map(c=>`<div class="card"><div class="row"><b>${esc(c.name)}</b><span class="sp"></span><button onclick="dlCv(${c.id})">⬇ .docx</button><button class="p" onclick="saveCv(${c.id})">Save</button><button class="r" onclick="delCv(${c.id})">🗑</button></div>
@@ -342,5 +351,5 @@ function saveP(){['name','email','phone','location','extra','boards','gkey','gmo
 function exp(){download(new Blob([JSON.stringify(S)],{type:'application/json'}),'jobpilot-backup.json')}
 async function imp(){try{const d=JSON.parse(await $('#imp').files[0].text());Object.assign(S,d);save();say('Restored');go('home')}catch(e){say('Invalid backup')}}
 if(S.jobs.length){const a=analysis();if(a)S.jobs.forEach(j=>{if(j.status=='new'&&j.matched===undefined)Object.assign(j,scoreJob(j,a))})}
-go('home');
+go('home');autoRefresh(true);
 </script></body></html>
