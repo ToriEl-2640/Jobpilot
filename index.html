@@ -47,7 +47,7 @@ a{color:var(--acc)}details summary{cursor:pointer;color:var(--mut);font-size:13p
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 /* ================= storage ================= */
-const DEF={name:'',email:'',phone:'',location:'Nigeria',extra:'',remote_only:true,sponsor_only:false,gkey:'',gmodel:'gemini-flash-latest'};
+const DEF={name:'',email:'',phone:'',location:'Nigeria',country:'Nigeria',extra:'',remote_only:true,sponsor_only:false,gkey:'',gmodel:'gemini-flash-latest'};
 const S=(()=>{try{return JSON.parse(localStorage.getItem('jobpilot2')||localStorage.getItem('jobpilot')||'null')}catch(e){return null}})()||{};
 S.profile=Object.assign({},DEF,S.profile||{});S.cvs=S.cvs||[];S.jobs=S.jobs||[];S.next=S.next||1;S.chat=S.chat||[];
 const save=()=>localStorage.setItem('jobpilot2',JSON.stringify(S));
@@ -164,10 +164,15 @@ function scoreJob(j,a){a=a||analysis();const title=j.title.toLowerCase(),jt=skil
  const matched=jt.filter(s=>a.have.includes(s)),missing=jt.filter(s=>!a.have.includes(s));
  const cov=jt.length?matched.length/Math.max(3,Math.min(jt.length,8)):0;
  let sc=0.45*Math.min(tm,1)+0.45*Math.min(cov,1)+(j.sponsor?0.1:0);
- if(SENIOR.test(j.title))sc*=0.6;
+ if(SENIOR.test(j.title))sc*=0.6;if(eligibility(j).ok===false)sc*=0.6;
  const ex=(S.profile.extra||'').toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);if(ex.some(x=>title.includes(x)||j.descr.toLowerCase().includes(x)))sc=Math.min(1,sc+0.08);
- const why=[];if(tm>=0.6)why.push('Title fits '+(bestRole||'your target roles'));if(matched.length)why.push(matched.length+' of your skills appear in the ad');if(j.sponsor)why.push('mentions sponsorship/relocation');if(SENIOR.test(j.title))why.push('senior title: likely above your current level');
+ const why=[];if(tm>=0.6)why.push('Title fits '+(bestRole||'your target roles'));if(matched.length)why.push(matched.length+' of your skills appear in the ad');if(j.sponsor)why.push('mentions sponsorship/relocation');if(eligibility(j).ok===false)why.push('location restriction');if(SENIOR.test(j.title))why.push('senior title: likely above your current level');
  return{score:Math.round(Math.min(sc,1)*100),matched:matched.slice(0,8),missing:missing.slice(0,6),why}}
+const AFRICA=/nigeria|africa|worldwide|anywhere|global|emea|any location|international|remote$/i;
+const REGION=/\b(usa|u\.s\.|us only|united states|canada|uk|united kingdom|england|europe|eu|germany|france|spain|ireland|netherlands|australia|india|brazil|latam|latin america|apac|asia|north america|singapore|poland|portugal)\b/i;
+function eligibility(j){const loc=(j.location||'').trim(),c=(S.profile.country||'Nigeria').toLowerCase();if(!loc)return{ok:null,msg:'Location not stated: check the ad'};
+ if(loc.toLowerCase().includes(c)||AFRICA.test(loc))return{ok:true,msg:'Open to your location'};
+ if(REGION.test(loc))return{ok:false,msg:'Restricted to '+loc+': may not accept applicants from '+S.profile.country};return{ok:null,msg:'Check location: '+loc}}
 const bestCv=j=>{let b=null,bs=-1;const js=skillsIn(j.title+' '+j.descr);for(const c of S.cvs){const s=skillsIn(c.refined).filter(k=>js.includes(k)).length;if(s>bs){bs=s;b=c}}return b};
 
 /* ================= job sources ================= */
@@ -242,7 +247,7 @@ function saveCv(id){S.cvs.find(c=>c.id==id).refined=$('#r'+id).value;save();say(
 function delCv(id){if(confirm('Delete this CV?')){S.cvs=S.cvs.filter(c=>c.id!=id);save();cvs()}}
 function dlCv(id){download(makeDocx(S.cvs.find(c=>c.id==id).refined),'cv-'+id+'.docx')}
 const jcard=(j,mode)=>`<div class="card"><div class="row" style="align-items:flex-start">${ring(j.score)}<div class="sp"><b>${esc(j.title)}</b><div class="mut">${esc(j.company)} · ${esc(j.location||'')} · ${esc(j.source)}</div></div></div>
-<div style="margin-top:8px">${j.remote?'<span class="chip gr">Remote</span>':''}${j.sponsor?'<span class="chip ok">Sponsorship / relocation mentioned</span>':'<span class="chip no">Sponsorship not mentioned</span>'}</div>
+<div style="margin-top:8px">${j.remote?'<span class="chip gr">Remote</span>':''}${(()=>{const e=eligibility(j);return `<span class="chip ${e.ok===true?'ok':e.ok===false?'no':'gr'}">📍 ${esc(e.msg)}</span>`})()}${j.sponsor?'<span class="chip ok">Sponsorship / relocation mentioned</span>':'<span class="chip no">Sponsorship not mentioned</span>'}</div>
 ${j.why&&j.why.length?`<div class="mut" style="margin:6px 0">Why: ${esc(j.why.join(' · '))}</div>`:''}
 <div>${(j.matched||[]).map(m=>`<span class="chip ok">${esc(m)}</span>`).join('')}${(j.missing||[]).map(m=>`<span class="chip no">gap: ${esc(m)}</span>`).join('')}</div>
 <details><summary>Description</summary><p>${esc((j.descr||'').slice(0,1500))}</p></details>
@@ -276,12 +281,17 @@ function advisor(){const a=analysis();$('#main').innerHTML=`<div class="card"><h
 async function ask(){const q=$('#q').value.trim();if(!q)return;const a=analysis();S.chat.push({r:'u',t:q});save();advisor();say('Thinking…');
  try{const r=await askAI(`${AI_RULES}\n\nCANDIDATE SKILLS DETECTED: ${a?a.have.join(', '):'none'}\nBEST-FIT ROLES: ${a?a.top.map(r=>r.name).join('; '):''}\nCVS:\n${cvCorpus().slice(0,7000)}\n\nQUESTION: ${q}`);S.chat.push({r:'a',t:r})}catch(e){S.chat.push({r:'a',t:'Could not answer: '+e.message})}save();advisor()}
 function settings(){const p=S.profile,F=(k,l,t)=>`<label>${l}</label><input id="p_${k}" value="${esc(p[k])}" ${t||''}>`;
- $('#main').innerHTML=`<div class="card"><h2>Settings</h2>${F('name','Full name')}${F('email','Email')}${F('phone','Phone')}${F('location','Where you are based')}${F('extra','Extra keywords to favour (comma separated)')}
+ $('#main').innerHTML=`<div class="card"><h2>Settings</h2>${F('name','Full name')}${F('email','Email')}${F('phone','Phone')}<label>Where you are based</label><div class="row"><input id="p_location" class="sp" value="${esc(p.location)}"><button onclick="locate()">📍 Use my location</button></div><div class="mut" id="locmsg">Country used for eligibility checks: ${esc(p.country)}</div>${F('extra','Extra keywords to favour (comma separated)')}
  <label><input type="checkbox" id="p_remote_only" style="width:auto" ${p.remote_only?'checked':''}> Remote roles only</label><label><input type="checkbox" id="p_sponsor_only" style="width:auto" ${p.sponsor_only?'checked':''}> Only roles mentioning sponsorship / relocation</label>
  <label>Free Gemini API key (optional, for the AI advisor)</label><input id="p_gkey" type="password" value="${esc(p.gkey)}" placeholder="From aistudio.google.com/apikey"><p class="mut">The key is saved only in this browser and sent only to Google when you ask the advisor.</p>${F('gmodel','AI model name')}
  <p><button class="p big" onclick="saveP()">Save settings</button></p></div>
  <div class="card"><h3>Backup</h3><p class="mut">Your data lives only in this browser. Export a backup now and then.</p><div class="row"><button onclick="exp()">Export backup</button><input type="file" id="imp" accept=".json" onchange="imp()"></div></div>`}
-function saveP(){['name','email','phone','location','extra','gkey','gmodel'].forEach(k=>S.profile[k]=$('#p_'+k).value.trim());S.profile.remote_only=$('#p_remote_only').checked;S.profile.sponsor_only=$('#p_sponsor_only').checked;save();say('Saved')}
+function locate(){const m=$('#locmsg');if(!navigator.geolocation){m.textContent='Location is not available in this browser.';return}m.textContent='Asking for permission…';
+ navigator.geolocation.getCurrentPosition(async pos=>{const{latitude:la,longitude:lo}=pos.coords;try{const d=await getJson(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${la}&longitude=${lo}&localityLanguage=en`);
+  const city=d.city||d.locality||'',country=d.countryName||'';S.profile.country=country.replace(/ \(the\)/,'')||S.profile.country;S.profile.location=[city,d.principalSubdivision,country].filter(Boolean).join(', ');save();
+  $('#p_location').value=S.profile.location;m.textContent='Detected: '+S.profile.location+'. Eligibility checks now use '+S.profile.country+'.'}catch(e){m.textContent='Got coordinates but could not look up the place name. Type it in manually.'}},
+ err=>{m.textContent='Location was blocked or unavailable ('+err.message+'). Type your location instead.'},{timeout:15000})}
+function saveP(){['name','email','phone','location','extra','gkey','gmodel'].forEach(k=>S.profile[k]=$('#p_'+k).value.trim());if(!S.profile.country)S.profile.country='Nigeria';S.profile.remote_only=$('#p_remote_only').checked;S.profile.sponsor_only=$('#p_sponsor_only').checked;save();say('Saved')}
 function exp(){download(new Blob([JSON.stringify(S)],{type:'application/json'}),'jobpilot-backup.json')}
 async function imp(){try{const d=JSON.parse(await $('#imp').files[0].text());Object.assign(S,d);save();say('Restored');go('home')}catch(e){say('Invalid backup')}}
 if(S.jobs.length){const a=analysis();if(a)S.jobs.forEach(j=>{if(j.status=='new'&&j.matched===undefined)Object.assign(j,scoreJob(j,a))})}
