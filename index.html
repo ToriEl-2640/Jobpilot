@@ -47,7 +47,7 @@ a{color:var(--acc)}details summary{cursor:pointer;color:var(--mut);font-size:13p
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 /* ================= storage ================= */
-const DEF={name:'',email:'',phone:'',location:'Nigeria',country:'Nigeria',extra:'',remote_only:true,sponsor_only:false,gkey:'',gmodel:'gemini-flash-latest'};
+const DEF={name:'',email:'',phone:'',location:'Nigeria',country:'Nigeria',boards:'',extra:'',remote_only:true,sponsor_only:false,gkey:'',gmodel:'gemini-flash-latest'};
 const S=(()=>{try{return JSON.parse(localStorage.getItem('jobpilot2')||localStorage.getItem('jobpilot')||'null')}catch(e){return null}})()||{};
 S.profile=Object.assign({},DEF,S.profile||{});S.cvs=S.cvs||[];S.jobs=S.jobs||[];S.next=S.next||1;S.chat=S.chat||[];
 const save=()=>localStorage.setItem('jobpilot2',JSON.stringify(S));
@@ -180,21 +180,37 @@ const SPONSOR=/visa sponsor|sponsorship (is )?(available|provided|offered)|we sp
 const NOSPONSOR=/no (visa )?sponsorship|unable to sponsor|cannot sponsor|not (able|offer).{0,20}sponsor|must (already )?have (the )?right to work/i;
 const strip=s=>(s||'').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
 const getJson=async u=>{const c=new AbortController();setTimeout(()=>c.abort(),15000);const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()};
-const mk=(src,uid,o)=>({uid:src+':'+uid,source:src,title:o.title||'',company:o.company||'',location:o.location||'',remote:o.remote,sponsor:SPONSOR.test(o.descr||'')||!!o.sponsorTag,url:o.url||'',descr:(o.descr||'').slice(0,6000)});
+const decodeHtml=s=>{try{return new DOMParser().parseFromString(s||'','text/html').documentElement.textContent}catch(e){return s||''}};
+const ts=v=>{if(!v)return 0;const n=Number(v);if(n>1e12)return n;if(n>1e9)return n*1000;const d=Date.parse(v);return isNaN(d)?0:d};
+const mk=(src,uid,o)=>({uid:src+':'+uid,source:src,posted:ts(o.posted),board:o.board||'',title:o.title||'',company:o.company||'',location:o.location||'',remote:o.remote,sponsor:SPONSOR.test(o.descr||'')||!!o.sponsorTag,url:o.url||'',descr:(o.descr||'').slice(0,6000)});
 const SRC={
- async Arbeitnow(a,log){const d=await getJson('https://www.arbeitnow.com/api/job-board-api');log(`Arbeitnow: ${d.data.length} listings`);return d.data.map(j=>mk('Arbeitnow',j.slug,{title:j.title,company:j.company_name,location:j.location,remote:!!j.remote,descr:strip(j.description),url:j.url,sponsorTag:(j.tags||[]).includes('visa_sponsorship')}))},
+ async Arbeitnow(a,log){const d=await getJson('https://www.arbeitnow.com/api/job-board-api');log(`Arbeitnow: ${d.data.length} listings`);return d.data.map(j=>mk('Arbeitnow',j.slug,{title:j.title,company:j.company_name,location:j.location,remote:!!j.remote,posted:j.created_at,descr:strip(j.description),url:j.url,sponsorTag:(j.tags||[]).includes('visa_sponsorship')}))},
  async Remotive(a,log){let out=[];const seen=new Set();for(const q of a.queries.slice(0,6)){try{const d=await getJson('https://remotive.com/api/remote-jobs?limit=40&search='+encodeURIComponent(q));
-   for(const j of d.jobs)if(!seen.has(j.id)){seen.add(j.id);out.push(mk('Remotive',j.id,{title:j.title,company:j.company_name,location:j.candidate_required_location,remote:true,descr:strip(j.description),url:j.url}))}log(`Remotive "${q}": ${d.jobs.length}`)}catch(e){log(`Remotive "${q}" failed (${e.message})`)}}
+   for(const j of d.jobs)if(!seen.has(j.id)){seen.add(j.id);out.push(mk('Remotive',j.id,{title:j.title,company:j.company_name,location:j.candidate_required_location,remote:true,posted:j.publication_date,descr:strip(j.description),url:j.url}))}log(`Remotive "${q}": ${d.jobs.length}`)}catch(e){log(`Remotive "${q}" failed (${e.message})`)}}
   if(!out.length)throw new Error('no data');return out},
- async RemoteOK(a,log){const d=(await getJson('https://remoteok.com/api')).filter(x=>x.position);log(`RemoteOK: ${d.length} listings`);return d.map(j=>mk('RemoteOK',j.id,{title:j.position,company:j.company,location:j.location||'Worldwide',remote:true,descr:strip(j.description),url:j.url}))},
- async Himalayas(a,log){const d=await getJson('https://himalayas.app/jobs/api?limit=100');const l=d.jobs||[];log(`Himalayas: ${l.length} listings`);return l.map(j=>mk('Himalayas',j.guid||j.title,{title:j.title,company:j.companyName,location:(j.locationRestrictions||[]).join(', ')||'Worldwide',remote:true,descr:strip(j.description||j.excerpt),url:j.applicationLink||j.guid}))}};
+ async RemoteOK(a,log){const d=(await getJson('https://remoteok.com/api')).filter(x=>x.position);log(`RemoteOK: ${d.length} listings`);return d.map(j=>mk('RemoteOK',j.id,{title:j.position,company:j.company,location:j.location||'Worldwide',remote:true,posted:j.epoch||j.date,descr:strip(j.description),url:j.url}))},
+ async Himalayas(a,log){const d=await getJson('https://himalayas.app/jobs/api?limit=100');const l=d.jobs||[];log(`Himalayas: ${l.length} listings`);return l.map(j=>mk('Himalayas',j.guid||j.title,{title:j.title,company:j.companyName,location:(j.locationRestrictions||[]).join(', ')||'Worldwide',remote:true,posted:j.pubDate,descr:strip(j.description||j.excerpt),url:j.applicationLink||j.guid}))}};
+const DEFAULT_BOARDS=['greenhouse:coinbase','greenhouse:chainalysis','greenhouse:consensys','greenhouse:anchorage','greenhouse:gemini','greenhouse:bitgo','greenhouse:circle','greenhouse:kraken','greenhouse:ripple','greenhouse:fireblocks','greenhouse:wise','greenhouse:stripe','greenhouse:revolut','lever:binance','lever:zeroHash','lever:moonpay','ashby:alchemy','ashby:ramp','ashby:phantom'];
+function boardList(){const out=new Set(DEFAULT_BOARDS);for(const l of (S.profile.boards||'').split('\n')){const m=l.trim().match(/(?:greenhouse\.io\/(?:embed\/job_board\?for=)?|jobs\.lever\.co\/|jobs\.ashbyhq\.com\/)([\w.-]+)/i);if(!m)continue;
+  out.add((/lever/i.test(l)?'lever:':/ashby/i.test(l)?'ashby:':'greenhouse:')+m[1])}return[...out]}
+const ATS={
+ async greenhouse(t){const d=await getJson(`https://boards-api.greenhouse.io/v1/boards/${t}/jobs?content=true`);return d.jobs.map(j=>{const loc=j.location?.name||'';return mk('Greenhouse:'+t,j.id,{title:j.title,company:t,location:loc,remote:/remote/i.test(loc+j.title),posted:j.updated_at||j.first_published,descr:strip(decodeHtml(j.content)),url:j.absolute_url,board:'greenhouse:'+t})})},
+ async lever(t){const d=await getJson(`https://api.lever.co/v0/postings/${t}?mode=json`);return d.map(j=>{const loc=j.categories?.location||'';return mk('Lever:'+t,j.id,{title:j.text,company:t,location:loc,remote:j.workplaceType==='remote'||/remote/i.test(loc),posted:j.createdAt,descr:j.descriptionPlain||strip(j.description),url:j.hostedUrl,board:'lever:'+t})})},
+ async ashby(t){const d=await getJson(`https://api.ashbyhq.com/posting-api/job-board/${t}`);return(d.jobs||[]).map(j=>mk('Ashby:'+t,j.id,{title:j.title,company:t,location:j.location||'',remote:!!j.isRemote||/remote/i.test(j.location||''),posted:j.publishedAt,descr:j.descriptionPlain||strip(j.descriptionHtml),url:j.jobUrl,board:'ashby:'+t}))}};
+const MAXAGE=45*864e5;
+async function fetchBoards(a,log){const list=boardList(),all=[],ok=new Set();
+ for(let i=0;i<list.length;i+=6)await Promise.all(list.slice(i,i+6).map(async b=>{const[k,t]=b.split(':');try{const js=await ATS[k](t);ok.add(b);all.push(...js)}catch(e){}}));
+ log(`Company career boards: ${ok.size} of ${list.length} reachable, ${all.length} live postings`);return{jobs:all,ok}}
 async function runAgent(logEl){const a=analysis();const log=m=>{if(logEl){logEl.innerHTML+=`<div>${esc(m)}</div>`;logEl.scrollTop=1e9}};
  if(!a){say('Add a CV first so the agent knows what to look for');return}
  const queries=[...new Set(a.top.flatMap(r=>r.queries))];log('Read your CVs: '+a.have.length+' skills detected');log('Best-fit roles: '+a.top.map(r=>r.name).join(' | '));log('Searching for: '+queries.slice(0,6).join(', '));
  const ctx={queries};let added=0,seen=0;
- for(const k in SRC){try{const list=await SRC[k](ctx,log);for(const j of list){seen++;if(S.profile.remote_only&&!j.remote)continue;if(S.profile.sponsor_only&&!j.sponsor)continue;if(NOSPONSOR.test(j.descr)&&S.profile.sponsor_only)continue;
+ const fresh=Date.now(),sources=[...Object.keys(SRC),'__boards'];const liveIds=new Set();let boardsOk=new Set();
+ for(const k of sources){try{let list;if(k==='__boards'){const r=await fetchBoards(a,log);list=r.jobs;boardsOk=r.ok}else list=await SRC[k](ctx,log);list.forEach(j=>liveIds.add(j.uid));for(const j of list){seen++;if(j.posted&&fresh-j.posted>MAXAGE)continue;if(S.profile.remote_only&&!j.remote)continue;if(S.profile.sponsor_only&&!j.sponsor)continue;if(NOSPONSOR.test(j.descr)&&S.profile.sponsor_only)continue;
    if(S.jobs.some(x=>x.uid===j.uid))continue;const s=scoreJob(j,a);if(s.score<35)continue;Object.assign(j,s,{id:S.next++,status:'new',found:Date.now()});S.jobs.push(j);added++}}catch(e){log(`${k} unavailable from your browser (${e.message})`)}}
- save();log(`Done. Reviewed ${seen} listings, kept ${added} strong matches.`);return added}
+ let closed=0;for(const j of S.jobs)if(j.board&&boardsOk.has(j.board)&&!liveIds.has(j.uid)&&['new','review','approved'].includes(j.status)){j.status='closed';closed++}
+ for(const j of S.jobs)if(j.status==='new'&&j.posted&&fresh-j.posted>MAXAGE){j.status='closed';closed++}
+ save();if(closed)log(`Removed ${closed} postings that are closed or too old`);log(`Done. Reviewed ${seen} listings, kept ${added} strong matches.`);return added}
 const enc=encodeURIComponent;
 function searchLinks(a){const q=a?a.top[0].queries[0]:'research analyst';return[
  ['LinkedIn (remote)',`https://www.linkedin.com/jobs/search/?keywords=${enc(q)}&f_WT=2`],['LinkedIn (visa sponsorship)',`https://www.linkedin.com/jobs/search/?keywords=${enc(q+' visa sponsorship')}`],
@@ -219,6 +235,7 @@ const AI_RULES='You are a careful career advisor for a Nigerian finance/blockcha
 const TABS={home:['🏠','Home'],cvs:['📄','CVs'],jobs:['🔎','Jobs'],queue:['✅','Queue'],advisor:['💬','Advisor']};let tab='home';
 function nav(){const q=S.jobs.filter(j=>j.status==='review').length;$('#nav').innerHTML=Object.entries(TABS).map(([k,[i,l]])=>`<button class="${k==tab?'on':''}" onclick="go('${k}')"><span>${i}</span>${l}${k=='queue'&&q?`<em>${q}</em>`:''}</button>`).join('')}
 function go(t){tab=t;nav();window.scrollTo(0,0);({home,cvs,jobs,queue,advisor,settings})[t]()}
+const ago=t=>{const d=Math.floor((Date.now()-t)/864e5);return d<1?'Posted today':d==1?'Posted yesterday':'Posted '+d+' days ago'};
 const J=id=>S.jobs.find(j=>j.id==id);
 const ring=v=>`<div class="ring" style="--v:${v}"><b>${v}</b></div>`;
 function home(){const a=analysis();let h='';
@@ -247,7 +264,7 @@ function saveCv(id){S.cvs.find(c=>c.id==id).refined=$('#r'+id).value;save();say(
 function delCv(id){if(confirm('Delete this CV?')){S.cvs=S.cvs.filter(c=>c.id!=id);save();cvs()}}
 function dlCv(id){download(makeDocx(S.cvs.find(c=>c.id==id).refined),'cv-'+id+'.docx')}
 const jcard=(j,mode)=>`<div class="card"><div class="row" style="align-items:flex-start">${ring(j.score)}<div class="sp"><b>${esc(j.title)}</b><div class="mut">${esc(j.company)} · ${esc(j.location||'')} · ${esc(j.source)}</div></div></div>
-<div style="margin-top:8px">${j.remote?'<span class="chip gr">Remote</span>':''}${(()=>{const e=eligibility(j);return `<span class="chip ${e.ok===true?'ok':e.ok===false?'no':'gr'}">📍 ${esc(e.msg)}</span>`})()}${j.sponsor?'<span class="chip ok">Sponsorship / relocation mentioned</span>':'<span class="chip no">Sponsorship not mentioned</span>'}</div>
+<div style="margin-top:8px"><span class="chip gr">${j.posted?'🕒 '+ago(j.posted):'🕒 date not given'}</span>${j.status=='closed'?'<span class="chip no">Posting closed</span>':''}${j.remote?'<span class="chip gr">Remote</span>':''}${(()=>{const e=eligibility(j);return `<span class="chip ${e.ok===true?'ok':e.ok===false?'no':'gr'}">📍 ${esc(e.msg)}</span>`})()}${j.sponsor?'<span class="chip ok">Sponsorship / relocation mentioned</span>':'<span class="chip no">Sponsorship not mentioned</span>'}</div>
 ${j.why&&j.why.length?`<div class="mut" style="margin:6px 0">Why: ${esc(j.why.join(' · '))}</div>`:''}
 <div>${(j.matched||[]).map(m=>`<span class="chip ok">${esc(m)}</span>`).join('')}${(j.missing||[]).map(m=>`<span class="chip no">gap: ${esc(m)}</span>`).join('')}</div>
 <details><summary>Description</summary><p>${esc((j.descr||'').slice(0,1500))}</p></details>
@@ -272,7 +289,7 @@ function applied(id){J(id).status='applied';save();queue()}
 function dlJ(id){download(makeDocx(J(id).tailored),'cv-'+(J(id).company||'job')+'.docx')}
 function cpy(id){navigator.clipboard.writeText($('#c'+id).value).then(()=>say('Copied'))}
 async function polish(id){const j=J(id);say('Improving…');try{const r=await askAI(`${AI_RULES}\n\nRewrite this cover letter to be sharper and more specific for the job below. Keep every factual claim exactly as written; do not add new experience. Keep [bracketed] placeholders. Return only the letter.\n\nJOB: ${j.title} at ${j.company}\n${j.descr.slice(0,2500)}\n\nLETTER:\n${$('#c'+id).value}`);$('#c'+id).value=r;say('Done. Review it before approving')}catch(e){say(e.message)}}
-function queue(){const l=S.jobs.filter(j=>['review','approved','applied'].includes(j.status));
+function queue(){const l=S.jobs.filter(j=>['review','approved','applied'].includes(j.status)||(j.status=='closed'&&j.tailored));
  $('#main').innerHTML=`<div class="card"><h2>Approval queue</h2><p class="mut">Nothing counts as approved until you tap Approve. After approving, open the posting and submit with the downloaded CV and the letter.</p></div>`+(l.map(j=>jcard(j,'queue')).join('')||'<div class="card mut">Queue is empty. Prepare an application from Jobs.</div>')}
 function advisor(){const a=analysis();$('#main').innerHTML=`<div class="card"><h2>Career advisor</h2><p class="mut">${S.profile.gkey?'AI advisor is on. It sees your CV text and preferences.':'Add a free Gemini API key in Settings for open-ended questions. Without it, the advice on Home still works.'}</p>
  <div id="chat">${S.chat.map(m=>`<div class="card" style="background:${m.r=='u'?'#eef0ff':'#f6fbf9'}"><b>${m.r=='u'?'You':'Advisor'}</b><div style="white-space:pre-wrap">${esc(m.t)}</div></div>`).join('')}</div>
@@ -281,7 +298,7 @@ function advisor(){const a=analysis();$('#main').innerHTML=`<div class="card"><h
 async function ask(){const q=$('#q').value.trim();if(!q)return;const a=analysis();S.chat.push({r:'u',t:q});save();advisor();say('Thinking…');
  try{const r=await askAI(`${AI_RULES}\n\nCANDIDATE SKILLS DETECTED: ${a?a.have.join(', '):'none'}\nBEST-FIT ROLES: ${a?a.top.map(r=>r.name).join('; '):''}\nCVS:\n${cvCorpus().slice(0,7000)}\n\nQUESTION: ${q}`);S.chat.push({r:'a',t:r})}catch(e){S.chat.push({r:'a',t:'Could not answer: '+e.message})}save();advisor()}
 function settings(){const p=S.profile,F=(k,l,t)=>`<label>${l}</label><input id="p_${k}" value="${esc(p[k])}" ${t||''}>`;
- $('#main').innerHTML=`<div class="card"><h2>Settings</h2>${F('name','Full name')}${F('email','Email')}${F('phone','Phone')}<label>Where you are based</label><div class="row"><input id="p_location" class="sp" value="${esc(p.location)}"><button onclick="locate()">📍 Use my location</button></div><div class="mut" id="locmsg">Country used for eligibility checks: ${esc(p.country)}</div>${F('extra','Extra keywords to favour (comma separated)')}
+ $('#main').innerHTML=`<div class="card"><h2>Settings</h2>${F('name','Full name')}${F('email','Email')}${F('phone','Phone')}<label>Where you are based</label><div class="row"><input id="p_location" class="sp" value="${esc(p.location)}"><button onclick="locate()">📍 Use my location</button></div><div class="mut" id="locmsg">Country used for eligibility checks: ${esc(p.country)}</div>${F('extra','Extra keywords to favour (comma separated)')}<label>Company career pages to watch (one per line)</label><textarea id="p_boards" style="min-height:80px" placeholder="https://boards.greenhouse.io/coinbase&#10;https://jobs.lever.co/company&#10;https://jobs.ashbyhq.com/company">${esc(p.boards)}</textarea><p class="mut">Paste any company career link that uses Greenhouse, Lever or Ashby. The agent reads its live openings directly.</p>
  <label><input type="checkbox" id="p_remote_only" style="width:auto" ${p.remote_only?'checked':''}> Remote roles only</label><label><input type="checkbox" id="p_sponsor_only" style="width:auto" ${p.sponsor_only?'checked':''}> Only roles mentioning sponsorship / relocation</label>
  <label>Free Gemini API key (optional, for the AI advisor)</label><input id="p_gkey" type="password" value="${esc(p.gkey)}" placeholder="From aistudio.google.com/apikey"><p class="mut">The key is saved only in this browser and sent only to Google when you ask the advisor.</p>${F('gmodel','AI model name')}
  <p><button class="p big" onclick="saveP()">Save settings</button></p></div>
@@ -291,7 +308,7 @@ function locate(){const m=$('#locmsg');if(!navigator.geolocation){m.textContent=
   const city=d.city||d.locality||'',country=d.countryName||'';S.profile.country=country.replace(/ \(the\)/,'')||S.profile.country;S.profile.location=[city,d.principalSubdivision,country].filter(Boolean).join(', ');save();
   $('#p_location').value=S.profile.location;m.textContent='Detected: '+S.profile.location+'. Eligibility checks now use '+S.profile.country+'.'}catch(e){m.textContent='Got coordinates but could not look up the place name. Type it in manually.'}},
  err=>{m.textContent='Location was blocked or unavailable ('+err.message+'). Type your location instead.'},{timeout:15000})}
-function saveP(){['name','email','phone','location','extra','gkey','gmodel'].forEach(k=>S.profile[k]=$('#p_'+k).value.trim());if(!S.profile.country)S.profile.country='Nigeria';S.profile.remote_only=$('#p_remote_only').checked;S.profile.sponsor_only=$('#p_sponsor_only').checked;save();say('Saved')}
+function saveP(){['name','email','phone','location','extra','boards','gkey','gmodel'].forEach(k=>S.profile[k]=$('#p_'+k).value.trim());if(!S.profile.country)S.profile.country='Nigeria';S.profile.remote_only=$('#p_remote_only').checked;S.profile.sponsor_only=$('#p_sponsor_only').checked;save();say('Saved')}
 function exp(){download(new Blob([JSON.stringify(S)],{type:'application/json'}),'jobpilot-backup.json')}
 async function imp(){try{const d=JSON.parse(await $('#imp').files[0].text());Object.assign(S,d);save();say('Restored');go('home')}catch(e){say('Invalid backup')}}
 if(S.jobs.length){const a=analysis();if(a)S.jobs.forEach(j=>{if(j.status=='new'&&j.matched===undefined)Object.assign(j,scoreJob(j,a))})}
